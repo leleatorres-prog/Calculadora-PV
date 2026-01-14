@@ -1,0 +1,4166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calculadora de Pontos de Vida</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root { color-scheme: dark; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 12px;
+      margin: 0;
+      min-height: 100vh;
+      color: #e9ddff;
+      background:
+        radial-gradient(circle at 50% -20%, #402670 0, #221139 30%, #10071c 55%, #05030a 100%);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -80px;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(210, 180, 255, 0.12) 0, transparent 55%),
+        radial-gradient(circle at 85% 5%, rgba(130, 90, 200, 0.12) 0, transparent 55%),
+        radial-gradient(circle at 0% 100%, rgba(0, 0, 0, 0.85) 0, transparent 60%),
+        radial-gradient(circle at 100% 100%, rgba(0, 0, 0, 0.95) 0, transparent 60%);
+      opacity: 0.9;
+    }
+
+    .game-version {
+      text-align: center;
+      font-size: 11px;
+      opacity: 0.8;
+      margin: 4px 0 0;
+    }
+
+    h1 {
+      margin: 4px 0 4px;
+      font-size: 22px;
+      text-align: center;
+    }
+
+    .new-game-btn {
+      display: block;
+      margin: 4px auto 2px;
+      border-radius: 999px;
+      border: 1px solid rgba(230, 190, 255, 0.85);
+      background: linear-gradient(to bottom, #b43b3b, #6a1515);
+      color: #fff7ff;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+      z-index: 5;
+    }
+
+    .new-game-btn:hover {
+      background: linear-gradient(to bottom, #c54b4b, #7a1919);
+    }
+
+    .new-game-btn:active {
+      background: linear-gradient(to bottom, #5a1111, #3b0909);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin: 4px auto 8px;
+      font-size: 13px;
+      max-width: 720px;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .top-label {
+      font-size: 12px;
+      color: #d0c4f0;
+    }
+
+    .top-select {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid #444;
+      background: #12061f;
+      color: #e9ddff;
+      font-size: 13px;
+    }
+
+    .top-select[type="number"] {
+      width: 80px;
+      text-align: center;
+    }
+
+    .round-display {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(15, 8, 30, 0.95);
+      border: 1px solid rgba(180, 150, 230, 0.8);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .round-display span { font-size: 12px; }
+
+    .round-btn {
+      border-radius: 999px;
+      border: 1px solid rgba(200, 170, 250, 0.6);
+      background: linear-gradient(to bottom, #5a2a9b, #31145f);
+      color: #f5edff;
+      padding: 2px 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .view-switch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .view-switch span {
+      font-size: 12px;
+      color: #d0c4f0;
+    }
+
+    .view-btn {
+      border-radius: 999px;
+      border: 1px solid rgba(190, 160, 240, 0.6);
+      background: linear-gradient(to bottom, #24103f, #130722);
+      color: #f2e9ff;
+      padding: 4px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .view-btn.active {
+      background: linear-gradient(to bottom, #6230b5, #3a186f);
+      color: #fff7ff;
+      border-color: rgba(230, 205, 255, 0.9);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .card {
+      position: relative;
+      background:
+        radial-gradient(circle at 0% 0%, #2a183f 0, #190e2a 40%, #090511 100%);
+      border-radius: 14px;
+      padding: 0;
+      border: 1px solid rgba(195, 160, 235, 0.35);
+      box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      pointer-events: none;
+      border-radius: inherit;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(210, 180, 255, 0.25) 0, transparent 45%),
+        radial-gradient(circle at 100% 0%, rgba(180, 150, 240, 0.20) 0, transparent 50%),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05), transparent 40%);
+      opacity: 0.85;
+    }
+
+    .card.collapsed { opacity: 0.55; }
+
+    .card-header {
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(
+        to right,
+        rgba(80, 40, 150, 0.98),
+        rgba(37, 16, 80, 0.98)
+      );
+      border-bottom: 1px solid rgba(220, 195, 255, 0.45);
+      cursor: pointer;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #f2ebff;
+    }
+
+    .status {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 0% 0%, #4ad08a 0, #1c6240 45%, #0a2417 100%);
+      color: #e8fff7;
+      border: 1px solid rgba(185, 255, 225, 0.7);
+    }
+
+    .status.dead {
+      background: radial-gradient(circle at 0% 0%, #ff7f7f 0, #7d1f2c 45%, #31060e 100%);
+      color: #ffeaea;
+      border-color: rgba(255, 190, 190, 0.8);
+    }
+
+    .card-body {
+      padding: 8px 10px 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 6px;
+      background:
+        radial-gradient(circle at 15% -5%, rgba(209, 188, 255, 0.08) 0, transparent 55%),
+        radial-gradient(circle at 100% 110%, rgba(0, 0, 0, 0.6) 0, transparent 65%),
+        linear-gradient(to bottom, rgba(13, 8, 24, 0.98), rgba(7, 4, 14, 0.98));
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+    }
+
+    .field-inline {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .full-width { grid-column: 1 / -1; }
+
+    label {
+      font-size: 12px;
+      color: #dbcdf6;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 5px 6px;
+      font-size: 13px;
+      box-sizing: border-box;
+      border-radius: 6px;
+      border: 1px solid #563c85;
+      background: #120824;
+      color: #f1e8ff;
+    }
+
+    select:focus, input[type="number"]:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: #a978ff;
+      box-shadow: 0 0 0 1px rgba(169, 120, 255, 0.4);
+    }
+
+    button {
+      padding: 8px 8px;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid rgba(200, 170, 250, 0.85);
+      background: linear-gradient(to bottom, #7440d0, #3f1b86);
+      color: #fdf7ff;
+      font-weight: 600;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+    }
+
+    button:hover {
+      background: linear-gradient(to bottom, #8550e0, #462096);
+    }
+
+    button:active {
+      background: linear-gradient(to bottom, #341469, #210a44);
+    }
+
+    .small-btn {
+      padding: 3px 6px;
+      font-size: 11px;
+      width: auto;
+    }
+
+    .resultado {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e3d7ff;
+    }
+
+    .global-card .card-body.global-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #viewCompacta { display: none; margin-top: 8px; }
+
+    .compact-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .compact-item {
+      background: rgba(10, 6, 20, 0.95);
+      border-radius: 8px;
+      padding: 6px 8px;
+      border: 1px solid rgba(150, 120, 210, 0.7);
+      font-size: 12px;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.6);
+    }
+
+    .compact-title {
+      font-weight: 600;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .compact-hp { font-size: 12px; color: #f0e7ff; }
+
+    .compact-dead { opacity: 0.6; }
+
+/* ---------- ABA DECKS / TIMES ---------- */
+
+#viewDecks {
+  display: none;
+  margin-top: 8px;
+}
+
+#viewPatches {
+  display: none;
+  margin-top: 8px;
+}
+
+/* Dentro de Decks, o card-body fica em 1 coluna só */
+#viewDecks .card-body {
+  grid-template-columns: 1fr;
+}
+
+/* Deixar a área de Decks mais larga no mobile */
+@media (max-width: 768px) {
+  #viewDecks {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    padding: 12px 16px 32px;
+    display: block;
+  }
+
+  #viewDecks textarea {
+    width: 100%;
+    min-height: 50vh;
+    max-height: 75vh;
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+}
+
+/* Desktop: centraliza e dá um pouco mais de largura */
+@media (min-width: 769px) {
+  #viewDecks .card {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  #viewDecks textarea {
+    width: 100%;
+    min-height: 380px;
+    max-height: 70vh;
+  }
+}
+
+/* ---------- ITENS DE LISTA DE DECK ---------- */
+
+.deck-list-item {
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(9, 5, 20, 0.95);
+  border: 1px solid rgba(140, 115, 190, 0.7);
+  margin-bottom: 4px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-name { font-weight: 600; }
+.deck-slots { font-size: 11px; color: #c3b7e7; }
+
+.deck-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.deck-buttons button {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+/* ---------- CAIXA DE DETALHES DA CLASSE ---------- */
+
+.classe-detalhe-box {
+  width: 100%;
+  max-width: 100%;
+  grid-column: 1 / -1;        /* ocupa a linha inteira do grid */
+  font-size: 12px;
+  line-height: 1.4;
+  background: rgba(10, 6, 20, 0.95);
+  border-radius: 6px;
+  padding: 10px;
+  border: 1px solid rgba(140, 115, 190, 0.7);
+  box-sizing: border-box;
+}
+
+.classe-detalhe-box strong {
+  color: #f1e8ff;
+}
+
+/* textarea (caso seja usado em outros lugares também) */
+textarea {
+  width: 100%;
+  min-height: 50vh;       /* fica metade da tela */
+  max-height: 75vh;       /* evita quebrar layout */
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.36;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px solid #563c85;
+  background: #102824;
+  color: #f1e8ff;
+  overflow-y: auto;
+  resize: none;
+  white-space: pre-wrap;
+}
+
+
+
+    #viewLogs { display: none; margin-top: 8px; }
+
+    .logs-wrapper { margin-top: 4px; }
+
+    .log-item {
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(10, 6, 20, 0.95);
+      border: 1px solid rgba(110, 90, 160, 0.4);
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+
+    .log-main { display: flex; gap: 6px; }
+    .log-time { font-family: monospace; color: #b3a0e4; }
+    .log-text { color: #f2ebff; }
+
+    .log-extra {
+      margin-top: 2px;
+      color: #c6bbf0;
+      font-size: 10px;
+    }
+
+    .log-origin { color: #b3a0e4; }
+
+    .area-target-btn {
+      padding: 2px 6px;
+      font-size: 11px;
+      border-radius: 999px;
+      border: 1px solid #555;
+      background: #333;
+      color: #eee;
+      cursor: pointer;
+    }
+
+    .area-target-btn.selected {
+      border-color: #aa3a3a;
+      background: #552020;
+    }
+
+    .class-input-wrapper {
+      position: relative;
+    }
+
+    .class-suggestions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      background: #120824;
+      border: 1px solid #563c85;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      max-height: 160px;
+      overflow-y: auto;
+      z-index: 20;
+      display: none;
+    }
+
+    .class-suggestion-item {
+      padding: 4px 6px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+
+    .class-suggestion-item:hover {
+      background: #24103f;
+    }
+
+    .char-count-row {
+      text-align: center;
+      margin: 4px 0 6px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 480px) {
+      h1 { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<button class="new-game-btn" type="button" onclick="novoJogo()">Novo jogo</button>
+
+<div class="game-version" id="gameVersion"></div>
+<h1>Calculadora de Pontos de Vida</h1>
+
+<div class="char-count-row">
+  <span class="top-label">Quantidade de personagens:</span>
+  <input
+    type="number"
+    id="matchSize"
+    class="top-select"
+    min="1"
+    max="16"
+    value="3"
+  />
+</div>
+
+<div class="top-bar">
+  <!-- ESQUERDA: METAGAME -->
+  <div class="top-group">
+    <span class="top-label">Metagame:</span>
+    <select id="metagameSelect" class="top-select">
+      <option value="">Selecionar</option>
+      <option value="decks">Decks</option>
+      <option value="patches">Patches</option>
+    </select>
+  </div>
+
+  <!-- DIREITA: ROUND -->
+  <div class="top-group">
+    <div class="round-display">
+      <span>Round:</span>
+      <button class="round-btn" type="button" onclick="alterarRound(-1)">-</button>
+      <span id="roundValor">1</span>
+      <button class="round-btn" type="button" onclick="alterarRound(1)">+</button>
+    </div>
+  </div>
+</div>
+
+<div class="view-switch">
+  <span>Visualização:</span>
+  <button type="button" class="view-btn active" data-view="detalhada" onclick="mudarView('detalhada')">Detalhada</button>
+  <button type="button" class="view-btn" data-view="compacta" onclick="mudarView('compacta')">Compacta</button>
+  <button type="button" class="view-btn" data-view="logs" onclick="mudarView('logs')">Histórico de batalha</button>
+</div>
+
+<!-- DETALHADA -->
+<div id="viewDetalhada">
+  <div class="grid" id="detailGrid">
+    <!-- 8 slots de personagens -->
+
+    <!-- SLOT 1 -->
+    <div class="card" id="card1">
+      <div class="card-header" onclick="toggleCollapse(1)">
+        <h2>Slot 1</h2>
+        <span class="status" id="status1">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="1"
+              placeholder="Personagem 1"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions1"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax1" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp1" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual1" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao1" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial1" />
+          <label for="rdEspecial1">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra1" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano1" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura1" value="0" />
+        </div>
+
+        <!-- Invocações ligadas à classe deste slot -->
+        <div class="field full-width" id="invocacoes1" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(1)">Aplicar</button>
+        </div>
+        <p id="resultado1" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+
+    <!-- SLOT 2 -->
+    <div class="card" id="card2">
+      <div class="card-header" onclick="toggleCollapse(2)">
+        <h2>Slot 2</h2>
+        <span class="status" id="status2">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="2"
+              placeholder="Personagem 2"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions2"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax2" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp2" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual2" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao2" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial2" />
+          <label for="rdEspecial2">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra2" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano2" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura2" value="0" />
+        </div>
+
+        <div class="field full-width" id="invocacoes2" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(2)">Aplicar</button>
+        </div>
+        <p id="resultado2" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+
+    <!-- SLOT 3 -->
+    <div class="card" id="card3">
+      <div class="card-header" onclick="toggleCollapse(3)">
+        <h2>Slot 3</h2>
+        <span class="status" id="status3">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="3"
+              placeholder="Personagem 3"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions3"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax3" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp3" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual3" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao3" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial3" />
+          <label for="rdEspecial3">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra3" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano3" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura3" value="0" />
+        </div>
+
+        <div class="field full-width" id="invocacoes3" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(3)">Aplicar</button>
+        </div>
+        <p id="resultado3" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+
+    <!-- SLOT 4 -->
+    <div class="card" id="card4">
+      <div class="card-header" onclick="toggleCollapse(4)">
+        <h2>Slot 4</h2>
+        <span class="status" id="status4">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="4"
+              placeholder="Personagem 4"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions4"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax4" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp4" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual4" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao4" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial4" />
+          <label for="rdEspecial4">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra4" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano4" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura4" value="0" />
+        </div>
+
+        <div class="field full-width" id="invocacoes4" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(4)">Aplicar</button>
+        </div>
+        <p id="resultado4" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+
+    <!-- SLOT 5 -->
+    <div class="card" id="card5">
+      <div class="card-header" onclick="toggleCollapse(5)">
+        <h2>Slot 5</h2>
+        <span class="status" id="status5">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="5"
+              placeholder="Personagem 5"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions5"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax5" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp5" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual5" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao5" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial5" />
+          <label for="rdEspecial5">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra5" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano5" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura5" value="0" />
+        </div>
+
+        <div class="field full-width" id="invocacoes5" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(5)">Aplicar</button>
+        </div>
+        <p id="resultado5" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+
+    <!-- SLOT 6 -->
+    <div class="card" id="card6">
+      <div class="card-header" onclick="toggleCollapse(6)">
+        <h2>Slot 6</h2>
+        <span class="status" id="status6">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="6"
+              placeholder="Personagem 6"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions6"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax6" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp6" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual6" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao6" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial6" />
+          <label for="rdEspecial6">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra6" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano6" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura6" value="0" />
+        </div>
+
+        <div class="field full-width" id="invocacoes6" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(6)">Aplicar</button>
+        </div>
+        <p id="resultado6" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+
+    <!-- SLOT 7 -->
+    <div class="card" id="card7">
+      <div class="card-header" onclick="toggleCollapse(7)">
+        <h2>Slot 7</h2>
+        <span class="status" id="status7">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="7"
+              placeholder="Personagem 7"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions7"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax7" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp7" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual7" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao7" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial7" />
+          <label for="rdEspecial7">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra7" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano7" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura7" value="0" />
+        </div>
+
+        <div class="field full-width" id="invocacoes7" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(7)">Aplicar</button>
+        </div>
+        <p id="resultado7" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+
+    <!-- SLOT 8 -->
+    <div class="card" id="card8">
+      <div class="card-header" onclick="toggleCollapse(8)">
+        <h2>Slot 8</h2>
+        <span class="status" id="status8">Vivo</span>
+      </div>
+      <div class="card-body">
+        <div class="field full-width">
+          <label>Classe / Personagem:</label>
+          <div class="class-input-wrapper">
+            <input
+              type="text"
+              class="classe-input"
+              data-id="8"
+              placeholder="Personagem 8"
+              autocomplete="off"
+            />
+            <div class="class-suggestions" id="classSuggestions8"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>PV Máximo:</label>
+          <input type="number" id="hpMax8" value="0" />
+        </div>
+        <div class="field">
+          <label>PV temporário:</label>
+          <input type="number" id="hpTemp8" value="0" />
+        </div>
+        <div class="field">
+          <label>PV Atual:</label>
+          <input type="number" id="hpAtual8" value="0" />
+        </div>
+        <div class="field">
+          <label>RD:</label>
+          <input type="number" id="reducao8" value="0" />
+        </div>
+        <div class="field field-inline">
+          <input type="checkbox" id="rdEspecial8" />
+          <label for="rdEspecial8">Redução especial</label>
+        </div>
+        <div class="field">
+          <label>Ignora RD:</label>
+          <input type="number" id="danoExtra8" value="0" />
+        </div>
+        <div class="field">
+          <label>Dano normal:</label>
+          <input type="number" id="dano8" value="0" />
+        </div>
+        <div class="field">
+          <label>Cura:</label>
+          <input type="number" id="cura8" value="0" />
+        </div>
+
+        <div class="field full-width" id="invocacoes8" style="display:none"></div>
+
+        <div class="field full-width">
+          <button onclick="calcular(8)">Aplicar</button>
+        </div>
+        <p id="resultado8" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+      </div>
+    </div>
+<!-- SLOT 9 -->
+<div class="card" id="card9">
+  <div class="card-header" onclick="toggleCollapse(9)">
+    <h2>Slot 9</h2>
+    <span class="status" id="status9">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="9" placeholder="Personagem 9" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions9"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax9" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp9" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual9" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao9" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial9"/><label for="rdEspecial9">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra9" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano9" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura9" value="0"/></div>
+    <div class="field full-width" id="invocacoes9" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(9)">Aplicar</button></div>
+    <p id="resultado9" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 10 -->
+<div class="card" id="card10">
+  <div class="card-header" onclick="toggleCollapse(10)">
+    <h2>Slot 10</h2>
+    <span class="status" id="status10">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="10" placeholder="Personagem 10" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions10"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax10" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp10" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual10" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao10" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial10"/><label for="rdEspecial10">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra10" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano10" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura10" value="0"/></div>
+    <div class="field full-width" id="invocacoes10" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(10)">Aplicar</button></div>
+    <p id="resultado10" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 11 -->
+<div class="card" id="card11">
+  <div class="card-header" onclick="toggleCollapse(11)">
+    <h2>Slot 11</h2>
+    <span class="status" id="status11">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="11" placeholder="Personagem 11" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions11"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax11" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp11" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual11" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao11" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial11"/><label for="rdEspecial11">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra11" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano11" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura11" value="0"/></div>
+    <div class="field full-width" id="invocacoes11" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(11)">Aplicar</button></div>
+    <p id="resultado11" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 12 -->
+<div class="card" id="card12">
+  <div class="card-header" onclick="toggleCollapse(12)">
+    <h2>Slot 12</h2>
+    <span class="status" id="status12">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="12" placeholder="Personagem 12" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions12"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax12" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp12" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual12" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao12" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial12"/><label for="rdEspecial12">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra12" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano12" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura12" value="0"/></div>
+    <div class="field full-width" id="invocacoes12" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(12)">Aplicar</button></div>
+    <p id="resultado12" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 13 -->
+<div class="card" id="card13">
+  <div class="card-header" onclick="toggleCollapse(13)">
+    <h2>Slot 13</h2>
+    <span class="status" id="status13">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="13" placeholder="Personagem 13" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions13"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax13" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp13" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual13" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao13" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial13"/><label for="rdEspecial13">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra13" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano13" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura13" value="0"/></div>
+    <div class="field full-width" id="invocacoes13" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(13)">Aplicar</button></div>
+    <p id="resultado13" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 14 -->
+<div class="card" id="card14">
+  <div class="card-header" onclick="toggleCollapse(14)">
+    <h2>Slot 14</h2>
+    <span class="status" id="status14">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="14" placeholder="Personagem 14" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions14"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax14" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp14" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual14" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao14" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial14"/><label for="rdEspecial14">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra14" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano14" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura14" value="0"/></div>
+    <div class="field full-width" id="invocacoes14" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(14)">Aplicar</button></div>
+    <p id="resultado14" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 15 -->
+<div class="card" id="card15">
+  <div class="card-header" onclick="toggleCollapse(15)">
+    <h2>Slot 15</h2>
+    <span class="status" id="status15">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="15" placeholder="Personagem 15" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions15"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax15" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp15" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual15" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao15" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial15"/><label for="rdEspecial15">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra15" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano15" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura15" value="0"/></div>
+    <div class="field full-width" id="invocacoes15" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(15)">Aplicar</button></div>
+    <p id="resultado15" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 16 -->
+<div class="card" id="card16">
+  <div class="card-header" onclick="toggleCollapse(16)">
+    <h2>Slot 16</h2>
+    <span class="status" id="status16">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="16" placeholder="Personagem 16" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions16"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax16" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp16" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual16" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao16" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial16"/><label for="rdEspecial16">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra16" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano16" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura16" value="0"/></div>
+    <div class="field full-width" id="invocacoes16" style="display:none"></div>
+    <div class="field full-width"><button onclick="calcular(16)">Aplicar</button></div>
+    <p id="resultado16" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 17 (SUMMON 1) -->
+<div class="card" id="card17">
+  <div class="card-header" onclick="toggleCollapse(17)">
+    <h2>Slot 17</h2>
+    <span class="status" id="status17">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="17" placeholder="Invocação / Pet" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions17"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax17" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp17" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual17" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao17" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial17"/><label for="rdEspecial17">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra17" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano17" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura17" value="0"/></div>
+    <div class="field full-width"><button onclick="calcular(17)">Aplicar</button></div>
+    <p id="resultado17" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 18 (SUMMON 2) -->
+<div class="card" id="card18">
+  <div class="card-header" onclick="toggleCollapse(18)">
+    <h2>Slot 18</h2>
+    <span class="status" id="status18">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="18" placeholder="Invocação / Pet" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions18"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax18" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp18" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual18" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao18" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial18"/><label for="rdEspecial18">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra18" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano18" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura18" value="0"/></div>
+    <div class="field full-width"><button onclick="calcular(18)">Aplicar</button></div>
+    <p id="resultado18" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 19 (SUMMON 3) -->
+<div class="card" id="card19">
+  <div class="card-header" onclick="toggleCollapse(19)">
+    <h2>Slot 19</h2>
+    <span class="status" id="status19">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="19" placeholder="Invocação / Pet" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions19"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax19" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp19" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual19" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao19" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial19"/><label for="rdEspecial19">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra19" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano19" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura19" value="0"/></div>
+    <div class="field full-width"><button onclick="calcular(19)">Aplicar</button></div>
+    <p id="resultado19" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+<!-- SLOT 20 (SUMMON 4) -->
+<div class="card" id="card20">
+  <div class="card-header" onclick="toggleCollapse(20)">
+    <h2>Slot 20</h2>
+    <span class="status" id="status20">Vivo</span>
+  </div>
+  <div class="card-body">
+    <div class="field full-width">
+      <label>Classe / Personagem:</label>
+      <div class="class-input-wrapper">
+        <input type="text" class="classe-input" data-id="20" placeholder="Invocação / Pet" autocomplete="off"/>
+        <div class="class-suggestions" id="classSuggestions20"></div>
+      </div>
+    </div>
+    <div class="field"><label>PV Máximo:</label><input type="number" id="hpMax20" value="0"/></div>
+    <div class="field"><label>PV temporário:</label><input type="number" id="hpTemp20" value="0"/></div>
+    <div class="field"><label>PV Atual:</label><input type="number" id="hpAtual20" value="0"/></div>
+    <div class="field"><label>RD:</label><input type="number" id="reducao20" value="0"/></div>
+    <div class="field field-inline"><input type="checkbox" id="rdEspecial20"/><label for="rdEspecial20">Redução especial</label></div>
+    <div class="field"><label>Ignora RD:</label><input type="number" id="danoExtra20" value="0"/></div>
+    <div class="field"><label>Dano normal:</label><input type="number" id="dano20" value="0"/></div>
+    <div class="field"><label>Cura:</label><input type="number" id="cura20" value="0"/></div>
+    <div class="field full-width"><button onclick="calcular(20)">Aplicar</button></div>
+    <p id="resultado20" class="resultado full-width">PV Atual: 0 / 0 (Temp: 0)</p>
+  </div>
+</div>
+
+    <!-- AÇÃO GLOBAL (com dano em área) -->
+    <div class="card global-card" id="cardGlobal">
+      <div class="card-header">
+        <h2>Ação Global</h2>
+      </div>
+      <div class="card-body global-grid">
+        <!-- ESQUERDA: DANO EM ÁREA -->
+        <div class="field">
+          <label>Dano em área:</label>
+          <input type="number" id="danoArea" value="0" />
+          <div class="field field-inline" style="margin-top:4px;">
+            <input type="checkbox" id="ignorarRDArea" />
+            <label for="ignorarRDArea">Ignorar RD</label>
+          </div>
+          <div id="danoAreaTargets" style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px;"></div>
+          <button type="button" style="margin-top:6px;" onclick="aplicarDanoArea()">Aplicar dano em área</button>
+        </div>
+
+        <!-- DIREITA: AJUDA + GLOBAL -->
+        <div class="field">
+          <button type="button" style="margin-bottom:6px;" onclick="magiaAjuda()">Magia Ajuda </button>
+
+          <label>Dano global:</label>
+          <input type="number" id="danoGlobal" value="0" />
+          <div class="field field-inline" style="margin-top:4px;">
+            <input type="checkbox" id="ignorarRDGlobal" />
+            <label for="ignorarRDGlobal">Ignorar RD</label>
+          </div>
+
+          <label style="margin-top:4px;">Cura global:</label>
+          <input type="number" id="curaGlobal" value="0" />
+
+          <button type="button" style="margin-top:6px;" onclick="aplicarGlobal()">Aplicar</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- COMPACTA -->
+<div id="viewCompacta">
+  <div class="card">
+    <div class="card-header">
+      <h2>Visão compacta</h2>
+    </div>
+    <div class="card-body full-width">
+      <div class="compact-grid" id="compactGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DECKS -->
+<div id="viewDecks">
+  <div class="card">
+    <div class="card-header">
+      <h2>Decks / Times</h2>
+    </div>
+    <div class="card-body full-width">
+      <!-- HOME DECKS -->
+      <div id="deckHome">
+        <div class="field full-width">
+          <button class="small-btn" type="button" onclick="abrirDeckImportExport()">Importar/Exportar decks</button>
+        </div>
+        <div class="field full-width">
+          <button class="small-btn" type="button" onclick="criarNovoDeck()">Criar novo deck</button>
+        </div>
+        <div class="field full-width">
+          <div class="field full-width">
+            <label>Decks salvos:</label>
+            <div id="deckList"></div>
+          </div>
+          
+          <hr style="margin: 8px 0; border-color: rgba(140, 115, 190, 0.5);" />
+          
+          <div class="field full-width">
+            <label for="classeDetalheSelect">Detalhes de classe:</label>
+            <select id="classeDetalheSelect">
+              <option value="">Selecione uma classe para ver detalhes.</option>
+            </select>
+          </div>
+          
+          <div class="field full-width">
+            <textarea
+              id="classeDetalheBox"
+              class="classe-detalhe-box"
+              readonly
+              rows="10"
+            >Selecione uma classe para ver detalhes.</textarea>
+          </div>
+          
+        </div>
+      </div>
+
+      <!-- IMPORT / EXPORT -->
+      <div id="deckImportExport" style="display:none">
+        <div class="field full-width">
+          <button class="small-btn" type="button" onclick="voltarDeckImportExport()">Voltar</button>
+        </div>
+        <div class="field full-width">
+          <button class="small-btn" type="button" onclick="exportarDecks()">Exportar decks (arquivo JSON)</button>
+        </div>
+        <div class="field full-width">
+          <label>Importar decks (cole o JSON aqui):</label>
+          <textarea id="deckImportText" placeholder='Cole aqui o conteúdo do arquivo .json'></textarea>
+        </div>
+        <div class="field full-width">
+          <button class="small-btn" type="button" onclick="importarDecks()">Importar decks</button>
+        </div>
+      </div>
+
+      <!-- EDITOR DECK -->
+      <div id="deckEditor" style="display:none">
+        <div class="field full-width">
+          <label>Nome do deck:</label>
+          <input type="text" id="deckEditorNome" placeholder="Ex.: Equipe Boss 1" />
+        </div>
+        <div class="field full-width">
+          <label>Quantidade de classes:</label>
+          <select id="deckEditorSize" onchange="alterarTamanhoDeckEditor()">
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+          </select>
+        </div>
+        <div class="field full-width">
+          <label>Classes do deck:</label>
+          <div id="deckEditorSlots"></div>
+        </div>
+        <div class="field full-width">
+          <button class="small-btn" type="button" onclick="salvarDeckEditor()">Salvar deck</button>
+          <button class="small-btn" type="button" onclick="cancelarEdicaoDeck()">Cancelar</button>
+        </div>
+      </div>
+
+      <!-- PREVIEW CLASSE NO DECK -->
+      <div id="deckClassePreview" style="display:none">
+        <div class="field full-width">
+          <div id="deckClassePreviewBox" class="classe-detalhe-box">
+            Selecione uma classe para ver detalhes.
+          </div>
+        </div>
+        <div class="field full-width">
+          <button class="small-btn" type="button" onclick="voltarDaPreviewClasse()">Voltar</button>
+          <button class="small-btn" type="button" onclick="adicionarClasseDaPreview()">Adicionar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PATCHES -->
+<div id="viewPatches">
+  <div class="card">
+    <div class="card-header">
+      <h2>Patches / Atualizações</h2>
+    </div>
+    <div class="card-body full-width">
+      <div class="field full-width">
+        <label>Versão:</label>
+        <select id="patchVersionSelect"></select>
+      </div>
+      <div class="field full-width">
+        <div id="patchNotasBox" class="classe-detalhe-box">
+          Nenhuma atualização cadastrada ainda.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGS -->
+<div id="viewLogs">
+  <div class="card logs-card">
+    <div class="card-header">
+      <h2>Histórico de ações</h2>
+    </div>
+    <div class="card-body full-width">
+      <div id="logsContainer" class="logs-wrapper"></div>
+    </div>
+  </div>
+</div>
+
+<!-- JS PARTE 1 -->
+<script>
+// ===== CONFIG GERAL / VERSÃO =====
+const GAME_VERSION = "0.1";
+// DEPOIS
+const MAX_SLOTS = 20; // até 16 personagens base + até 4 invocações (total 20 slots)
+const patchNotes = {
+  
+  "0.1": [
+    "Mudanças do mega patch de remodelagem do jogo sem nome:",
+    "1 - DES deixa de ser o atributo que define RD base, agora CON define RD base.",
+    "2 - Proficiências removidas completamente do jogo; equipamentos passam a ter pré-requisitos de atributo para utilização.",
+    "3 - MOV deixa de ser apenas base 2, agora passa a ser: base 2 + DES/2 (arredondado para baixo).",
+    "4 - Dano de armas e magias deixa de ser variável e passa a ser dano médio fixo.",
+    "5.a - Crítico deixa de ser dado máximo de dano da arma e passa a ser 20 natural em jogadas de ataque (podendo ser melhorado por armas exclusivas, passivas e anel raro).",
+    "5.b - Crítico passa a utilizar o ModF na multiplicação do dano. Ex: Guerreiro Campeão rola crítico → Dano = (dano médio da arma + ModF) × 2.",
+    "6 - Jogadas de ataque deixam de ser a rolagem de dados de dano e passam a ser rolagem de d20; o d20 apenas define se o ataque foi crítico.",
+    "7 - Magias e truques passam a ter distância de uso base 5 (exceto magias de toque e globais).",
+    "8 - Dano físico passa a ser: em um ataque: dano médio da arma + ModF; em dois ataques: (dano médio da arma × 2) + ModF.",
+    "9 - Dano mágico passa a ser: dano médio da magia + ModM."
+  ]
+};
+
+</script>
+
+<!-- JS PARTE 2 -->
+<script>
+// ===== DADOS BÁSICOS DE CLASSES =====
+const classesDisponiveis = [
+  { nome: "Aberração do Vazio", pv: 45, rd: 2 },
+  { nome: "Bárbaro Druida", pv: 53, rd: 4 },
+  { nome: "Bárbaro Frenético", pv: 65, rd: 3 },
+  { nome: "Bárbaro Guardião", pv: 65, rd: 3 },
+  { nome: "Bárbaro Primitivo", pv: 65, rd: 6 },
+  { nome: "Bardo da Bravura", pv: 45, rd: 2 },
+  { nome: "Bardo do conhecimento", pv: 45, rd: 2 },
+  { nome: "Bardo instrumentista", pv: 45, rd: 2 },
+  { nome: "Bardo Ladino", pv: 45, rd: 2 },
+  { nome: "Bruxo da Arquifada", pv: 45, rd: 2 },
+  { nome: "Bruxo da Lâmina", pv: 45, rd: 2 },
+  { nome: "Bruxo Obscuro", pv: 45, rd: 2 },
+  { nome: "Bruxo Paladino", pv: 49, rd: 2 },
+  { nome: "Clérigo da Guerra", pv: 45, rd: 2 },
+  { nome: "Clérigo da Luz", pv: 45, rd: 2 },
+  { nome: "Clérigo da Vida", pv: 45, rd: 2 },
+  { nome: "Clérigo Ranger", pv: 49, rd: 2 },
+  { nome: "Druida da Lua", pv: 45, rd: 2 },
+  { nome: "Druida da Terra", pv: 45, rd: 2 },
+  { nome: "Druida das Fadas", pv: 45, rd: 2 },
+  { nome: "Feiticeiro da Tempestade", pv: 32, rd: 1 },
+  { nome: "Feiticeiro do Fogo", pv: 32, rd: 1 },
+  { nome: "Feiticeiro Glacial", pv: 32, rd: 1 },
+  { nome: "Guerreiro Arcano", pv: 46, rd: 2 },
+  { nome: "Guerreiro Campeão", pv: 52, rd: 2 },
+  { nome: "Guerreiro Juggernaut", pv: 64, rd: 4 },
+  { nome: "Guerreiro Samurai", pv: 52, rd: 2 },
+  { nome: "Inventor Alquimista", pv: 39, rd: 1 },
+  { nome: "Inventor Bélico", pv: 39, rd: 1 },
+  { nome: "Inventor Cronotécnico", pv: 39, rd: 1 },
+  { nome: "Inventor Feiticeiro", pv: 42, rd: 2 },
+  { nome: "Ladino Asssassino", pv: 39, rd: 1 },
+  { nome: "Ladino Duelista", pv: 39, rd: 1 },
+  { nome: "Ladino Ladrão", pv: 39, rd: 1 },
+  { nome: "Lobisomem", pv: 71, rd: 4 },
+  { nome: "Mago da Abjuração", pv: 38, rd: 2 },
+  { nome: "Mago da Evocação", pv: 32, rd: 1 },
+  { nome: "Mago Necromante", pv: 38, rd: 2 },
+  { nome: "Medusa", pv: 51, rd: 3 },
+  { nome: "Paladino da Ordem", pv: 52, rd: 2 },
+  { nome: "Paladino da Redenção", pv: 52, rd: 2 },
+  { nome: "Paladino da Vingança", pv: 52, rd: 2 },
+  { nome: "Parasita Ancestral", pv: 0, rd: 0 },
+  { nome: "Ranger Caçador", pv: 52, rd: 2 },
+  { nome: "Ranger da Besta", pv: 52, rd: 2 },
+  { nome: "Ranger do Horizonte", pv: 52, rd: 2 },
+  { nome: "Succubus", pv: 39, rd: 1 },
+  { nome: "Vampiro", pv: 58, rd: 3 }
+];
+
+// Novo formato de detalhes de classe (placeholders por enquanto)
+const detalhesClasses = {
+  "Aberração do Vazio": {
+    pv: 45, rd: 2, mov: 2, for: 0, des: 1, con: 2, men: 5,
+    passivas: [
+      `Passiva 1: Empurrão Tentacular (Truque) — empurra um alvo por até 1 casa, causando 1d8 + ModM de dano físico; ao passar no teste não é empurrado. Alcance: global.`,
+      `Passiva 2: Resiliência do Vazio — recebe apenas metade do dano em ataques mágicos; sucesso no teste anula o dano.`
+    ],
+    // sem ativa
+    magias: {
+      "Aberração Tentacular": `Ataca com seus tentáculos, partindo do chão, todos os oponentes do tabuleiro. Dano: 4d6 + ModM. Alcance: global.`,
+      "Tentáculos do Vazio": `Tentáculos atingem a todos em uma área 3x3. Dano: 2d6 + ModM. Alcance: global.`,
+      "Modificar Memória": `Obriga o oponente a descartar uma magia da mão, à escolha dele.`,
+      "Invasor de Mente": `Você entra na mente do alvo, sumindo do tabuleiro e causando dano Psíquico, ignorando RD, até passar no teste. Dano: 2d6 + ModM. Alcance: global.`,
+      "Agarrão Tentacular": `Prende um alvo com seus tentáculos, impedindo-o de se mover e atacar até que ele passe no teste. Alcance: global.`,
+      "Tentáculo Protetor": `Reação — ao ser atingido por projéteis, utiliza seus tentáculos para anular o dano.`
+    }
+  },
+
+  "Bárbaro Druida": {
+    pv: 53, rd: 4, mov: 3, for: 2, des: 2, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Defesa Sem Armadura — soma CON ao RD inicial.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Fúria Druídica — recebe +3 ModF e +1 MOV pela duração; encerra se não atacar e nem for atacado durante um turno.`,
+    magias: {
+      "Muralha de Pedra": `Cria uma muralha de pedra em uma área 3x1, que repele magias e projéteis. Dano: 3d6 + ModM. Alcance: 5 casas.`,
+      "Heroísmo": `Concede a si ou a um aliado vantagem em testes de MEN até o fim da partida. Alcance: toque.`
+    }
+  },
+
+  "Bárbaro Frenético": {
+    pv: 65, rd: 3, mov: 2, for: 4, des: 0, con: 3, men: 0,
+    passivas: [
+      `Passiva 1: Ataque Descuidado — antes de rolar os dados de ataque, pode decidir atacar com vantagem; em troca, oponentes também recebem vantagem contra o Bárbaro.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Frenesi — recebe +3 ModF e 1 ataque extra pela duração; encerra se não atacar e nem for atacado durante um turno; ao encerrar, MOV fica fixa em 1.`
+    // sem magias
+  },
+
+  "Bárbaro Guardião": {
+    pv: 65, rd: 3, mov: 2, for: 3, des: 2, con: 3, men: 0,
+    passivas: [
+      `Passiva 1: Aura Guardiã — aura 5x5 a partir de si concede +3 RD extra a aliados (exceto a si mesmo).`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Fúria Guardiã — recebe +3 ModF e aplica desvantagem em um alvo adjacente pela duração; encerra se não atacar e nem for atacado durante um turno.`
+  },
+
+  "Bárbaro Primitivo": {
+    pv: 65, rd: 6, mov: 3, for: 3, des: 2, con: 3, men: 0,
+    passivas: [
+      `Passiva 1: Defesa Sem Armadura — soma CON ao RD inicial.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Fúria Primitiva — recebe +3 ModF e +1 MOV pela duração; encerra se não atacar e nem for atacado durante um turno.`
+  },
+
+  "Bardo da Bravura": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 3, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Inspiração de Bardo — seus ataques corpo a corpo adicionam 1d6 ao próximo dano de um aliado (alcance 3 casas).`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Marcha Heróica — dentro de uma área 5x5, até 2 aliados atacam 1 vez extra no turno.`,
+    magias: {
+      "Esquentar Metal": `Causa dano a um alvo que esteja empunhando/vestindo equipamentos metálicos. Se o alvo largar o equipamento, para de receber dano. Dano: 3d10 + ModM. Alcance: 4 casas.`,
+      "Aprimorar Habilidade": `Concede vantagem a si ou a um aliado em um tipo de teste escolhido até o fim da partida. Alcance: 4 casas.`,
+      "Coroa da Loucura": `Obriga um alvo a atacar o aliado próprio mais próximo. Alcance: 2 casas.`
+    },
+    armasExclusivas: {
+      "Adagas de Arremesso": `Arma exclusiva — 2 mãos. Dano: 1d4 + DES. Alcance: 2 casas. As adagas podem ser arremessadas e retornam para o dono.`
+    }
+  },
+
+  "Bardo do conhecimento": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Distração — recebe 3d20 defensivos (máx. 1 por turno) para reduzir dano corpo a corpo em si ou aliados até 4 casas.`,
+      `Passiva 2: Segredo Mágico — pode usar 2 magias adicionais (compradas da pilha) de qualquer classe, inclusive de aliados mortos.`
+    ],
+    // sem ativa
+    magias: {
+      "Lentidão": `O alvo pode realizar apenas 1 ataque por turno e tem desvantagem em testes de DES até passar no teste. Alcance: 4 casas.`,
+      "Sugestão": `Sugere ao alvo que se mova até o limite do seu MOV até passar no teste, ficando impossibilitado de fazer qualquer outra ação. Você define a direção. Alcance: 4 casas.`,
+      "Invisibilidade": `Concede invisibilidade a si ou a um aliado até o fim do próximo turno. Alcance: toque.`,
+      "Riso Histérico": `Faz o alvo rir histericamente até passar no teste, ficando impossibilitado de fazer qualquer ação. Alcance: 4 casas.`,
+      "Animar Objetos": `Movimenta objetos (exceto muralhas) até 3 casas por turno. Alcance: 5 casas.`,
+      "Acalmar Emoções": `Reação — cancela a habilidade ativa do alvo escolhido. Alcance: global.`
+    }
+  },
+
+  "Bardo instrumentista": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Zombaria Viciosa (Truque) — causa 2d4 + ModM de dano Psíquico, ignorando RD (teste MEN, alcance 4 casas).`,
+      `Passiva 2: Algazarra Estratégica — inimigos sofrem desvantagem em testes de MEN em todas as magias do Bardo.`
+    ],
+    // sem ativa
+    magias: {
+      "Dissipar Magia": `Dissipa uma magia canalizada no tabuleiro. Alcance: global.`,
+      "Padrão Hipnótico": `Hipnotiza o alvo por 1 turno; o próximo ataque físico contra esse alvo é crítico instantâneo (dados x2). Alcance: 4 casas.`,
+      "Medo": `Alvos em uma área 3x3 ficam paralisados até passar no teste; o próximo ataque físico contra eles é crítico instantâneo (dados x2), dissipando a magia. Alcance: 4 casas.`,
+      "Imobilizar Pessoa": `O alvo fica imobilizado até passar no teste, sem poder fazer qualquer ação. Alcance: 4 casas.`,
+      "Sono": `Alvos em uma área 2x2 caem no sono até passar no teste; o próximo ataque físico contra eles é crítico instantâneo (dados x2), dissipando a magia. Alcance: 4 casas.`,
+      "Sussurros Dissonantes": `Emite sons distorcidos, causando dano Psíquico ao alvo, ignorando RD. Dano: 3d6 + ModM. Alcance: 4 casas.`
+    }
+  },
+
+  "Bardo Ladino": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 3, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Ataque Furtivo — ao atacar um alvo que tenha um aliado seu adjacente, adiciona 3d6 ao dano (máx. 1x por turno).`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Adagas Zombeteiras — ao realizar um ataque furtivo, o dano total ignora RD.`,
+    magias: {
+      "Assassino Fantasmagórico": `Ataque mental à distância, causando dano Psíquico ao alvo, ignorando RD. Dano: 2d10 + ModM. Alcance: 4 casas.`,
+      "Nuvem de Adagas": `Cria uma nuvem de adagas em uma área 2x2. Dano: 4d4 + ModM. Alcance: 5 casas.`,
+      "Despistar": `Cria uma duplicata que anula o próximo dano sofrido, encerrando a magia. Alcance: 5 casas.`
+    },
+    armasExclusivas: {
+      "Adagas de Arremesso": `Arma exclusiva — 2 mãos. Dano: 1d4 + DES. Alcance: 2 casas. Adagas podem ser arremessadas e retornam para o dono.`
+    }
+  },
+
+  "Bruxo da Arquifada": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Rajada Mística (Truque) — feixe de energia que causa 2d10 + ModM de dano (teste DES, alcance 4 casas).`,
+      `Passiva 2: Névoa de Fuga — como reação, pode se teleportar 4 casas uma vez por partida, anulando o dano recebido.`
+    ],
+    // sem ativa
+    magias: {
+      "Vidência": `Permite olhar a própria pilha de magias ainda não compradas, sem alterar nada.`,
+      "Rogar Maldição": `Um alvo amaldiçoado sofre desvantagem em ataques físicos e mágicos até passar no teste. Alcance: 4 casas.`,
+      "Bruxaria": `O alvo terá desvantagem em um tipo de teste à sua escolha até passar no teste. Alcance: 4 casas.`
+    }
+  },
+
+  "Bruxo da Lâmina": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Rajada Mística (Truque) — feixe de energia que causa 2d10 + ModM de dano (teste DES, alcance 4 casas).`,
+      `Passiva 2: Pacto da Lâmina — ataques corpo a corpo somam ModF e ModM ao dano e ignoram RD.`
+    ],
+    // sem ativa
+    magias: {
+      "Toque Vampírico": `Seu próximo ataque corpo a corpo causa dano Necrótico adicional e cura você em metade do dano causado. Dano extra: 2d6.`,
+      "Reflexos": `Cria 3 duplicatas que anulam os próximos 3 danos sofridos; após isso, a magia é encerrada.`,
+      "Armadura de Frio": `Recebe 15 PV adicionais e ataques corpo a corpo sofridos causam dano de Frio ao atacante, ignorando RD, enquanto ativa. Dano de retorno: 5.`
+    }
+  },
+
+  "Bruxo Obscuro": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Rajada Mística Maior (Truque) — feixe de energia que causa 3d10 + ModM de dano (teste DES, alcance 4 casas).`,
+      `Passiva 2: Absorção Maligna — cura 10 PV ao matar inimigos.`
+    ],
+    // sem ativa
+    magias: {
+      "Névoa Obscurecente": `Cria névoa de escuridão em uma área 3x3 que gera desvantagem em ataques à distância e em testes de MEN. Alcance: 5 casas.`,
+      "Banimento": `Remove um alvo do tabuleiro até o fim do próximo turno; você escolhe em qual casa ele retorna, desde que seja no campo do oponente. Alcance: 4 casas.`,
+      "Metamorfose": `Transforma o alvo em um sapo com 1 PV e 0 RD; a magia é dissipada após o alvo sofrer dano. Alvos com excelente substrato dos originais são imunes. Alcance: 4 casas.`
+    }
+  },
+
+  "Bruxo Paladino": {
+    pv: 49, rd: 2, mov: 3, for: 2, des: 2, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Absorção Maligna — cura 10 PV ao matar inimigos.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Golpe Profano — causa 3d8 de dano Necrótico adicional em um ataque; pode ignorar RD ao custo de 10 PV.`,
+    magias: {
+      "Raio de Bruxa": `Lança um raio de energia necrótica; se o alvo falhar no teste, fica impedido de receber cura até o fim da partida. Dano: 2d8 + ModM. Alcance: 4 casas.`,
+      "Névoa Fétida": `Cria uma área 3x3 centrada em si de nuvem nauseante. Todos que falharem no teste perdem o próximo turno.`,
+      "Confusão": `Gera confusão em um alvo, obrigando-o a rolar dado para decidir comportamento no próximo turno (1–10: ataca aliado; 11–20: ataca inimigo).`
+    }
+  },
+
+  "Clérigo da Guerra": {
+    pv: 45, rd: 2, mov: 3, for: 2, des: 2, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Experiência de Guerra — ataques corpo a corpo somam ModF e ModM ao dano.`,
+      `Passiva 2: Resiliência Divina — recebe vantagem em testes de MEN.`
+    ],
+    ativa: `Inspiração Divina — em uma área 5x5, até 2 aliados recebem o modificador total do clérigo no próximo ataque.`,
+    magias: {
+      "Infligir Ferimentos": `Seu próximo ataque corpo a corpo causa dano Radiante adicional. Dano extra: 2d6.`,
+      "Raio Solar": `Lança um raio solar em linha reta, causando dano Radiante em quem estiver no caminho. Dano: 3d8. Alcance: 5 casas em linha.`,
+      "Coluna de Chamas": `Coluna de chamas sagradas emerge do solo, causando 3d6 Fogo + 1d6 Radiante; pode alcançar até 2 casas ao redor. Alcance: 5 casas.`
+    }
+  },
+
+  "Clérigo da Luz": {
+    pv: 45, rd: 2, mov: 2, for: 1, des: 1, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Ataque Iluminado — seus ataques curam o aliado mais próximo igual ao dano total, pós RD do alvo.`,
+      `Passiva 2: Resiliência Divina — recebe vantagem em testes de MEN.`
+    ],
+    ativa: `Conversão Divina — em uma área 5x5, causa 1d10 de dano Radiante + ModM que ignora RD e cura aliados no mesmo valor.`,
+    magias: {
+      "Bênção": `Por 1 turno, você e todos os aliados ganham dano adicional aos ataques. Dano extra: 1d4.`,
+      "Clarividência": `Olha a pilha de compra do oponente, sem alterar nada.`,
+      "Palavra Curativa em Massa": `Todos os aliados, incluindo você, recebem cura de 1d4 + ModM.`
+    }
+  },
+
+  "Clérigo da Vida": {
+    pv: 45, rd: 2, mov: 2, for: 1, des: 1, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Fé Imaculada — dobra o ModM em curas.`,
+      `Passiva 2: Resiliência Divina — recebe vantagem em testes de MEN.`
+    ],
+    // sem ativa
+    magias: {
+      "Revivificar": `Ressuscita um aliado, trazendo-o de volta com 1 PV. Alcance: toque.`,
+      "Santuário": `Torna um aliado invulnerável até o fim da magia; qualquer ação do aliado protegido encerra a magia. Alcance: global.`,
+      "Vínculo Protetor": `Torna um aliado imune a qualquer tipo de dano, transferindo metade de todo dano direcionado a ele, pós RD, para você (ignorando RD), até o fim da magia. Alcance: global.`,
+      "Curar Ferimentos em Massa": `Todos os aliados, incluindo você, recebem cura de 1d8 + ModM.`,
+      "Ajuda": `Todos os aliados, incluindo você, recebem cura 5 e aumentam o PV máximo em 4 até o fim da partida.`,
+      "Silêncio": `Impede o alvo de utilizar magia até o fim do próximo turno. Alcance: 4 casas.`
+    }
+  },
+
+  "Clérigo Ranger": {
+    pv: 49, rd: 2, mov: 3, for: 0, des: 3, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Marca Sagrada — causa 1d6 de dano Radiante extra em um alvo que tenha causado dano a um aliado no turno anterior (dura 1 turno).`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Flecha Sagrada — atira uma flecha em um alvo que causa 2d6 de dano Radiante extra em uma área 3x3.`,
+    magias: {
+      "Olho Arcano": `Olha as cartas do topo do baralho do oponente, sem alterar nada.`,
+      "Flecha Relampejante": `Dano Elétrico adicional ao seu próximo ataque com arco e flecha. Dano extra: 2d8.`,
+      "Palavra Curativa": `Cura a si mesmo ou um aliado em 1d4 + ModM. Alcance: 4 casas.`
+    },
+    armasExclusivas: {
+      "Arco Sagrado": `Arma exclusiva — 2 mãos. Dano: 1d8 + DES, crítico x2. Críticos causam 1d6 de dano Radiante adicional.`
+    }
+  },
+
+  "Druida da Lua": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Chicote de Espinhos (Truque) — causa 2d6 + ModM de dano e puxa o alvo 1 casa se ele falhar no teste de FOR (alcance 2 casas).`,
+      `Passiva 2: Presas Mágicas — enquanto na Forma Selvagem, seus ataques ignoram RD.`
+    ],
+    ativa: `Forma Selvagem — transforma-se em um lobo (25 PV, RD 3, MOV 3, dano 2d6 + 3). Ao cair a 0 PV nessa forma, volta para os PV anteriores.`,
+    magias: {
+      "Raio Lunar": `Raio lunar atinge um alvo; pode ser movido até 2 casas no início de cada turno. Dano: 2d6 + ModM. Alcance: 4 casas.`,
+      "Lâmina Flamejante": `Espada de fogo que ignora RD em todos os golpes corpo a corpo; só acaba com “Dissipar Magia”. Dano: 3d6 + ModM.`,
+      "Fragmento Lunar": `Fragmento lunar cai em área 3x3, causando dano. Dano: 3d6 + ModM. Alcance: 4 casas.`
+    }
+  },
+
+  "Druida da Terra": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Rajada de Veneno (Truque) — 2d10 + ModM de dano (teste DES, alcance 4 casas).`,
+      `Passiva 2: Benção da Terra — recebe +5 RD enquanto canaliza magias.`
+    ],
+    // sem ativa
+    magias: {
+      "Conjurar Espinhos": `Rajada de espinhos atinge área 2x2. Dano: 3d6 + ModM. Alcance: 4 casas.`,
+      "Proteção contra Veneno": `Concede resistência a dano e efeitos de veneno a si ou a um aliado até o fim da partida. Alcance: toque.`,
+      "Pele de Pedra": `Concede resistência a danos físicos não mágicos a si ou a um aliado até o fim da partida. Alcance: toque.`,
+      "Conjurar Animais": `Conjura um urso pardo (35 PV, MOV 2, RD 3, dano 2d8 + 3). Só é dissipado ao cair a 0 PV.`,
+      "Área Escorregadia": `Área 3x3 escorregadia; atravessar ou sair dela custa 1 MOV adicional. Alcance: 5 casas.`,
+      "Crescer Espinhos": `Área 2x2 de espinhos causa dano 2d6 + ModM e reduz 1 MOV de todos dentro dela. Alcance: 5 casas.`
+    }
+  },
+
+  "Druida das Fadas": {
+    pv: 45, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Conexão Feérica — sempre que conjura uma magia, invoca uma fada que o cura 1 PV por turno até o fim do jogo.`,
+      `Passiva 2: Amizade Feérica — pode transferir as fadas para um aliado até 2 casas de distância.`
+    ],
+    // sem ativa
+    magias: {
+      "Imobilizar Besta": `Prende um animal ou elemental invocado no tabuleiro até a concentração ser quebrada. Alcance: 5 casas.`,
+      "Muralha de Espinhos": `Cria uma muralha de espinhos em área 3x1. Dano: 4d6 + ModM. Alcance: 5 casas.`,
+      "Lufada de Vento": `Empurra um alvo em até 2 casas para o lado oposto da origem; dissipa nuvens/névoas no caminho. Alcance: 4 casas.`,
+      "Onda Trovejante": `Onda trovejante a partir de si atinge área 3x3, empurrando alvos 1 casa para longe. Dano: 2d6 + ModM.`,
+      "Curar Ferimentos": `Cura a si ou a um aliado em 1d8 + ModM. Alcance: 4 casas.`,
+      "Proteção contra Energia": `Concede resistência a um tipo de dano escolhido a si ou a um aliado até o fim da partida. Alcance: toque.`
+    }
+  },
+
+  "Feiticeiro da Tempestade": {
+    pv: 32, rd: 1, mov: 2, for: 0, des: 1, con: 1, men: 4,
+    passivas: [
+      `Passiva 1: Feixe Elétrico (Truque) — 2d8 + ModM de dano elétrico (teste DES, alcance 4 casas).`,
+      `Passiva 2: Energia Atordoante — truques e magias elétricas/trovejantes atordoam o alvo por 1 turno caso ele falhe no teste.`
+    ],
+    // sem ativa
+    magias: {
+      "Convocar Relâmpagos": `Relâmpagos atingem área 3x3, causando dano elétrico. Dano: 1d10 + ModM. Alcance: 4 casas.`,
+      "Muralha de Vento": `Cria muralha de vento em área 3x1 que repele magias e projéteis. Dano: 3d6 + ModM. Alcance: 5 casas.`,
+      "Tempestade Colossal": `Tempestade cobre área 5x5; todos que estiverem ou passarem sofrem dano elétrico. Dano: 2d6 + ModM. Alcance: 5 casas.`,
+      "Conjurar Elemental | Vento": `Conjura elemental de vento (20 PV, MOV 2, RD 4, dano 2d6 + 2, alcance 3 casas). Dissipável com magia.`,
+      "Corrente de Relâmpagos": `Corrente elétrica pula entre alvos a até 2 casas; para quando não for possível novo alvo. Dano: 5d6 → 4d6 → 3d6 + ModM. Alcance: 4 casas.`,
+      "Armadura Elétrica": `Todos os ataques corpo a corpo sofridos até o fim da partida causam 1d4 + ModM de dano elétrico ao atacante, ignorando RD.`
+    }
+  },
+
+  "Feiticeiro do Fogo": {
+    pv: 32, rd: 1, mov: 2, for: 0, des: 1, con: 1, men: 4,
+    passivas: [
+      `Passiva 1: Raio de Fogo (Truque) — 2d12 + ModM de dano (teste DES, alcance 4 casas).`,
+      `Passiva 2: Adepto do Fogo — recebe +2 ModM inicial.`
+    ],
+    // sem ativa
+    magias: {
+      "Mãos Flamejantes": `Rajada de fogo em linha (você escolhe a direção). Dano: 8d6 + ModM. Alcance: 5 casas em linha.`,
+      "Raio Ardente": `Raio de fogo em 1 alvo. Dano: 6d6 + ModM. Alcance: 4 casas.`,
+      "Muralha de Fogo": `Cria muralha de fogo em área 3x1. Dano: 3d6 + ModM. Alcance: 5 casas.`,
+      "Conjurar Elemental | Fogo": `Elemental de fogo (20 PV, MOV 2, RD 3, dano 2d6 + 2, alcance 5 casas). Dissipável com magia.`,
+      "Escudo de Fogo": `Escudo de fogo em si ou aliado, concedendo resistência a dano de Frio. Alcance: toque.`,
+      "Bola de Fogo": `Área 3x3 de fogo, causando 8d6 + ModM de dano. Alcance: 4 casas.`
+    }
+  },
+
+  "Feiticeiro Glacial": {
+    pv: 32, rd: 1, mov: 2, for: 0, des: 1, con: 1, men: 4,
+    passivas: [
+      `Passiva 1: Raio de Gelo (Truque) — 2d8 + ModM de dano (teste DES, alcance 4 casas).`,
+      `Passiva 2: Pé Frio — truques e magias de gelo diminuem 1 MOV do alvo por 1 turno caso ultrapassem o RD.`
+    ],
+    // sem ativa
+    magias: {
+      "Cone de Frio": `Cone de gelo em linha (você escolhe a direção). Dano: 8d6 + ModM. Alcance: 5 casas em linha.`,
+      "Nevasca": `Forte nevasca em área 5x5; atravessar ou sair custa 1 MOV adicional. Alcance: 5 casas.`,
+      "Muralha de Gelo": `Muralha de gelo em área 3x1, repelindo magias e projéteis. Dano: 3d6 + ModM. Alcance: 5 casas.`,
+      "Escudo de Frio": `Escudo de frio em si ou aliado, concedendo resistência a dano de Fogo. Alcance: toque.`,
+      "Tempestade de Gelo": `Tempestade de gelo em área 5x5, causando 3d6 + ModM de dano de Frio; atravessar ou sair custa 1 MOV adicional. Alcance: 5 casas.`,
+      "Conjurar Elemental | Água": `Elemental de água (20 PV, MOV 2, RD 4, dano 2d6 + 2, alcance 5 casas). Dissipável com magia.`
+    }
+  },
+
+  "Guerreiro Arcano": {
+    pv: 46, rd: 2, mov: 2, for: 2, des: 2, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Resquício Arcano — ao utilizar magia em um turno, pode realizar apenas 1 ataque na sequência, porém ignorando RD.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Recuperação Arcana — recupera a última magia utilizada pelo guerreiro da pilha de descarte.`,
+    magias: {
+      "Passos Longos": `Concede a si ou a um aliado +2 MOV no turno. Alcance: toque.`,
+      "Arma Mágica": `Adiciona +1 ModF à arma empunhada até o fim da partida.`,
+      "Velocidade": `Concede a si ou aliado 1 ataque extra no turno e vantagem em testes de DES. Alcance: toque.`
+    }
+  },
+
+  "Guerreiro Campeão": {
+    pv: 52, rd: 2, mov: 3, for: 3, des: 3, con: 2, men: 0,
+    passivas: [
+      `Passiva 1: Crítico Aprimorado — causa crítico com 7–8, 9–10, 11–12 nos respectivos dados de arma.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Surto de Ação — realiza 4 ataques no turno de ativação.`
+    // sem magias
+  },
+
+  "Guerreiro Juggernaut": {
+    pv: 64, rd: 4, mov: 2, for: 3, des: 0, con: 4, men: 0,
+    passivas: [
+      `Passiva 1: Muralha Viva — como reação, pode impedir a passagem de um oponente adjacente, cancelando seu movimento (máx. 1x por turno).`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Atropelar — avança 3 casas em qualquer direção, causando 2d8 de dano em quem estiver no caminho.`
+  },
+
+  "Guerreiro Samurai": {
+    pv: 52, rd: 2, mov: 3, for: 2, des: 2, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Equilíbrio — soma FOR, DES e MEN ao seu ModF.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Duelo Mortal — duela com um alvo empunhando arma corpo a corpo; ambos só podem se atacar até alguém chegar a 0 PV.`,
+    armasExclusivas: {
+      "Hatori Hanzo": `Arma exclusiva — 2 mãos. Dano: 1d8 + DES. Críticos reduzem 3 RD permanentemente do alvo; um alvo sem RD morre instantaneamente.`
+    }
+  },
+
+  "Inventor Alquimista": {
+    pv: 39, rd: 1, mov: 3, for: 0, des: 2, con: 1, men: 4,
+    passivas: [
+      `Passiva 1: Poção de Cura — recebe 15 PV ao usar a habilidade ativa.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Nuvem Venenosa — em área 3x3 causa 2d6 de dano de veneno por turno ignorando RD; a magia encerra ao zerar os 15 PV adicionais da nuvem.`,
+    magias: {}, // pode deixar vazio ou remover se não quiser listar magias aqui
+    armasExclusivas: {
+      "Manoplas Alquímicas": `Arma exclusiva — 2 mãos. Dano: 1d6 + DES; em acerto causa 1d6 de Veneno e reduz em 1 o MOV do alvo por 1 turno.`
+    }
+  },
+
+  "Inventor Bélico": {
+    pv: 39, rd: 1, mov: 3, for: 1, des: 3, con: 1, men: 3,
+    passivas: [
+      `Passiva 1: Senhor das Armas — começa a partida com duas armas exclusivas, podendo trocar entre elas ao custo de 1 MOV no turno.`,
+      `Passiva 2: Pistoleiro — realiza 2 ataques por turno (apenas com garruchas).`
+    ],
+    ativa: `Falha Calculada — permite rerrolar os ataques no turno e ficar com a maior soma.`,
+    armasExclusivas: {
+      "Bacamarte": `Arma exclusiva — 2 mãos. Dano: 1d12 + DES, crítico x3, alcance 3 casas. Ao atacar um inimigo adjacente, empurra 1 casa para o lado oposto.`,
+      "Garruchas": `Arma exclusiva — 2 mãos. Dano: 1d6 + DES, crítico x3, alcance 5 casas.`
+    }
+  },
+
+  "Inventor Cronotécnico": {
+    pv: 39, rd: 1, mov: 3, for: 0, des: 2, con: 1, men: 4,
+    passivas: [
+      `Passiva 1: Dilatação Temporal — realiza 1 ataque adicional para cada oponente adjacente.`,
+      `Passiva 2: Lentidão Temporal — oponentes adjacentes realizam 1 ataque a menos no turno.`
+    ],
+    ativa: `Rebobinar — reação: anula o turno de um alvo por completo, incluindo movimento; magias usadas no turno retornam para a mão (alcance 4 casas).`,
+    armasExclusivas: {
+      "Correntes do Tempo": `Arma exclusiva — 2 mãos. Dano: 1d6 + DES, alcance 2 casas; críticos empurram o alvo 1 casa na sua direção.`
+    }
+  },
+
+  "Inventor Feiticeiro": {
+    pv: 42, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Punho Eletrizante — adiciona 1d6 de dano elétrico a cada ataque (2d6 se o alvo usar armadura pesada).`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Golpe Eletrizante — golpeia o chão gerando descarga 3x3 de energia, causando 3d6 de dano elétrico ignorando RD.`,
+    magias: {
+      "Arma Elemental": `Escolhe um novo elemento para o dano extra da arma, fixando até o fim da partida.`,
+      "Destruição Trovejante": `Descarga elétrica em linha. Dano: 6d6 + ModM. Alcance: 5 casas em linha.`,
+      "Armadura de Energia": `Armadura de energia em si ou aliado, acrescentando +3 RD até o fim da partida.`
+    },
+    armasExclusivas: {
+      "Manoplas do Trovão": `Arma exclusiva — 2 mãos. Dano: 1d6 + DES, crítico em 5–6; críticos atordoam o alvo por 1 turno.`
+    }
+  },
+
+  "Ladino Asssassino": {
+    pv: 39, rd: 1, mov: 4, for: 0, des: 4, con: 1, men: 2,
+    passivas: [
+      `Passiva 1: Ataque Furtivo — ao atacar alvo com aliado seu adjacente, adiciona 3d6 ao dano.`,
+      `Passiva 2: Sangue Frio — ao eliminar um alvo com “Assassinar”, retorna a carta para a mão (máx. 1x).`
+    ],
+    ativa: `Assassinar — causa dano massivo em um alvo igual a (1d4 + ModF) x5, se tiver condição de furtivo.`,
+    armasExclusivas: {
+      "Adaga Envenenada": `Arma exclusiva — 1 mão. Dano: 1d4 + DES; ataques reduzem em 1 o MOV do alvo por 1 turno.`
+    }
+  },
+
+  "Ladino Duelista": {
+    pv: 39, rd: 1, mov: 3, for: 2, des: 3, con: 1, men: 2,
+    passivas: [
+      `Passiva 1: Ataque Furtivo Aprimorado — ao atacar alvo com aliado adjacente OU alvo isolado, adiciona 3d6 ao dano.`,
+      `Passiva 2: Passos Elegantes — recebe +1 MOV no turno em que usar o Ataque Furtivo Aprimorado.`
+    ],
+    ativa: `Golpe Desolador — se o alvo do furtivo estiver isolado, dobra todos os dados de dano.`
+  },
+
+  "Ladino Ladrão": {
+    pv: 39, rd: 1, mov: 4, for: 0, des: 4, con: 1, men: 2,
+    passivas: [
+      `Passiva 1: Ataque Furtivo — ao atacar alvo com aliado adjacente, adiciona 3d6 ao dano (máx. 1x/turno).`,
+      `Passiva 2: Mãos Leves — ao acertar um crítico com as adagas, compra 1 carta extra no turno.`
+    ],
+    ativa: `Mestre da Fuga — move-se 2 casas a mais no turno, ignorando obstáculos.`,
+    armasExclusivas: {
+      "Adagas do Ladrão": `Arma exclusiva — 2 mãos. Dano: 1d4 + DES, crítico x3; permitem 1 ataque extra por turno.`
+    }
+  },
+
+  "Lobisomem": {
+    pv: 71, rd: 4, mov: 3, for: 3, des: 2, con: 4, men: 0,
+    passivas: [
+      `Passiva 1: Desespero Feral — a cada 10 PV perdidos, recebe +3 ModF; não pode receber cura externa.`,
+      `Passiva 2: Ataque Brutal / Matilha — causa 2d8 + ModF de dano com garras e mordida; quaisquer lobos invocados passam a obedecer o Lobisomem.`
+    ],
+    ativa: `Força Sobrenatural — dobra seu ModF no turno de ativação.`
+  },
+
+  "Mago da Abjuração": {
+    pv: 38, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Proteção Arcana — a cada magia utilizada recebe +2 RD permanente.`,
+      `Passiva 2: Escudo Conversor — como reação, pode conceder metade do seu RD a um aliado até 5 casas.`
+    ],
+    // sem ativa
+    magias: {
+      "Controlar": `Obriga um oponente, animal ou elemental a servi-lo até passar no teste. Alcance: 5 casas.`,
+      "Esfera Resiliente": `Prende o alvo em esfera impenetrável, impedindo-o de agir ou se mover até o fim da magia. Alcance: 5 casas.`,
+      "Campo Antimagia": `Campo de força torna você ou um aliado invulnerável à magia por 1 turno. Alcance: 4 casas.`,
+      "Proteção contra Lâminas": `Reação a ataque físico: recebe apenas metade do dano pós RD até o fim do turno.`,
+      "Contramágica": `Reação — cancela uma magia lançada em você ou aliados. Alcance: global.`,
+      "Perdição": `Remove o ModF dos ataques de um alvo até ele passar no teste. Alcance: 4 casas.`
+    }
+  },
+
+  "Mago da Evocação": {
+    pv: 32, rd: 1, mov: 2, for: 0, des: 1, con: 1, men: 4,
+    passivas: [
+      `Passiva 1: Mísseis Mágicos (Truque) — lança 3 mísseis causando 3d4 + ModM de dano, ignorando RD (alcance 4 casas).`,
+      `Passiva 2: Redirecionamento — sacrificar uma magia da mão permite lançar Mísseis Mágicos com o dobro de dados.`
+    ],
+    // sem ativa
+    magias: {
+      "Orbe Cromática": `Orbe multi-elementar em 1 alvo. Dano: 4d6 + ModM. Alcance: 4 casas.`,
+      "Portal Arcano": `Abre portal para outro ponto do tabuleiro, utilizável por você ou um aliado. Alcance: global.`,
+      "Escudo Arcano": `Reação — escudo de energia que anula um ataque físico no turno.`,
+      "Despedaçar": `Explosão trovejante em área 2x2. Dano: 2d10 + ModM. Alcance: 4 casas.`,
+      "Telecinesia": `Move um alvo em até 2 casas em 1 turno. Alcance: 4 casas.`,
+      "Relâmpago": `Relâmpago em linha. Dano: 3d6 + ModM. Alcance: 5 casas em linha.`
+    }
+  },
+
+  "Mago Necromante": {
+    pv: 38, rd: 2, mov: 3, for: 0, des: 2, con: 2, men: 3,
+    passivas: [
+      `Passiva 1: Drenagem (Truque) — causa 2d8 + ModM de dano Necrótico e cura você igual ao dano pós RD.`,
+      `Passiva 2: Reviver os Mortos — revive um alvo morto com 10 PV e 1 MOV, mantendo RD e dano originais; não recebe cura externa.`
+    ],
+    // sem ativa
+    magias: {
+      "Raio Adoecente": `Raio venenoso causa dano 3d6 + ModM e reduz 1 MOV do alvo até ele passar no teste. Alcance: 4 casas.`,
+      "Teia": `Área 2x2 de teias reduz 2 MOV; magias de fogo a incendeiam causando 4d6 de dano de Fogo. Alcance: 4 casas.`,
+      "Círculo da Morte": `Área 3x3 de dano Necrótico; alvos não podem receber cura por 1 turno. Dano: 3d8 + ModM. Alcance: 4 casas.`,
+      "Raio do Enfraquecimento": `Próximos ataques corpo a corpo do alvo causam metade do dano até ele passar no teste. Alcance: 4 casas.`,
+      "Malogro": `Magia profana que seca o corpo do inimigo. Dano: 4d8 + ModM Necrótico. Alcance: 4 casas.`,
+      "Enfraquecer o Intelecto": `Próximos ataques mágicos do alvo causam metade do dano até ele passar no teste. Alcance: 4 casas.`
+    }
+  },
+
+  "Medusa": {
+    pv: 51, rd: 3, mov: 3, for: 0, des: 2, con: 3, men: 4,
+    passivas: [
+      `Passiva 1: Maldição Quebrável — se a Medusa morrer antes de um alvo petrificado, o alvo retorna com os PV anteriores.`,
+      `Passiva 2: Ataque Extra Aprimorado — realiza 2 ataques por turno e adiciona MEN ao ModF.`
+    ],
+    ativa: `Olhar Petrificante — alvo até 4 casas faz teste de MEN; falha: é transformado em pedra com 20 PV; sucesso: nada acontece.`
+  },
+
+  "Paladino da Ordem": {
+    pv: 52, rd: 2, mov: 2, for: 3, des: 0, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Cura Pelas Mãos — começa com estoque de 20 PV de cura para si ou aliado (alcance toque).`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Golpe Sagrado — causa 3d8 de dano Radiante adicional no próximo ataque.`,
+    magias: {
+      "Restauração Menor": `Cancela uma condição negativa em um aliado, exceto Petrificado. Alcance: toque.`,
+      "Escudo da Fé": `Concede a si ou aliado +5 RD até sofrer dano que ultrapasse esse total. Alcance: 4 casas.`,
+      "Comando": `Obriga um alvo a se deitar, concedendo vantagem aos ataques de aliados até que ele passe no teste. Alcance: 2 casas.`
+    }
+  },
+
+  "Paladino da Redenção": {
+    pv: 52, rd: 2, mov: 2, for: 2, des: 1, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Altruísta — em área 5x5 centrada em si, recebe metade do dano pós RD causado em aliados dentro da área; esse dano ignora sua RD.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Repreensão Divina — reação: anula e devolve o dano de um ataque corpo a corpo (em si ou aliado) se o atacante estiver em área 5x5.`,
+    magias: {
+      "Sinal de Esperança": `Curas recebidas no turno (você e aliados) têm valor máximo do dado de cura utilizado.`,
+      "Aura de Vitalidade": `Concede resistência a dano Necrótico a você e aliados em área 5x5 centrada em você até o fim da partida.`,
+      "Aura de Vida": `Regenera 1 PV por turno para você e aliados que estiverem em área 5x5 centrada em você no momento da ativação, até o fim da partida.`
+    }
+  },
+
+  "Paladino da Vingança": {
+    pv: 52, rd: 2, mov: 2, for: 3, des: 0, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Vingativo — marca um alvo no início do jogo, podendo mover 2 casas a mais em direção a ele.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Golpe Vingativo — causa 3d8 de dano físico adicional no próximo ataque (6d8 se for no alvo marcado).`,
+    magias: {
+      "Proteção contra a Morte": `Quando um aliado previamente escolhido chega a 0 PV, você o estabiliza com 1 PV. Alcance: global.`,
+      "Duelo Compelido": `Obriga um alvo adjacente a duelar com você até passar no teste ou um dos dois cair a 0 PV.`,
+      "Onda Destrutiva": `No próximo ataque corpo a corpo, lança onda necrótica em área 3x3 centrada no alvo. Dano adicional: 2d6.`
+    }
+  },
+
+  "Parasita Ancestral": {
+    pv: 0, rd: 0, mov: 3, for: 0, des: 0, con: 0, men: 0,
+    passivas: [
+      `Passiva 1: Casulo — enquanto dentro do casulo, no final de cada turno 10 PV são transferidos para o parasita, que pode sair para fase larval quando quiser.`,
+      `Passiva 2: Verme Persistente — quando o primeiro hospedeiro morre, volta à fase larval com metade dos PV de quando o possuiu; em nenhuma forma recebe cura externa.`
+    ],
+    ativa: `Parasitismo — possui um alvo morto recebendo ModF/ModM, RD e arma/truque do hospedeiro, mantendo os PV de sua fase larval (alcance toque).`
+  },
+
+  "Ranger Caçador": {
+    pv: 52, rd: 2, mov: 3, for: 0, des: 3, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Experiência de Caçador — recebe +3 ModF fixo.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Ataque Certeiro — ataca uma única vez no turno de ativação causando (1d? + ModF) x2 de dano (considerar a arma escolhida).`,
+    magias: {
+      "Cortina de Flechas": `Planta armadilha em um ponto do tabuleiro; pode ser ativada no mesmo turno, causando 2d6 de dano a quem passar adjacente. Alcance: toque.`,
+      "Marca do Caçador": `Marca 1 alvo, causando 1d6 de dano extra em todos os seus ataques contra ele e permitindo mover o alvo após cálculo de OPV. Alcance: global.`,
+      "Ataque Certeiro": `Concede vantagem no próximo ataque a si ou aliado. Alcance: 2 casas.`
+    }
+  },
+
+  "Ranger da Besta": {
+    pv: 52, rd: 2, mov: 3, for: 0, des: 3, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Companheiro Animal — inicia a partida com um Lobo Atroz em campo.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Tática de Matilha — ataque em conjunto com o lobo no mesmo alvo causa o dobro de dano em todos os dados.`,
+    magias: {
+      "Pele de Árvore": `Seu RD ou de um aliado passa a ser no mínimo 5. Alcance: toque.`,
+      "Aljava Veloz": `Concede 1 ataque extra no turno de ativação.`,
+      "Golpe Constritor": `Próximo ataque causa dano extra 1d6 e prende o alvo com vinhas espinhosas até que ele passe no teste.`
+    }
+  },
+
+  "Ranger do Horizonte": {
+    pv: 52, rd: 2, mov: 3, for: 0, des: 3, con: 2, men: 2,
+    passivas: [
+      `Passiva 1: Ataque Surpresa — após teleportar com a ativa, seu próximo ataque causa 2d8 de dano adicional.`,
+      `Passiva 2: Ataque Extra — realiza 2 ataques por turno.`
+    ],
+    ativa: `Teleporte — teleporta até 4 casas de distância e seus próximos ataques são feitos com vantagem.`,
+    magias: {
+      "Porta Dimensional": `Teleporta você para até 4 casas de distância.`,
+      "Nublar": `Corpo turvo faz oponentes atacarem com desvantagem até o fim da magia.`,
+      "Conjurar Saraivada": `No próximo ataque com armas, uma saraivada de espinhos atinge área 3x3 centrada no alvo, causando o mesmo dano da arma em todos atingidos.`
+    }
+  },
+
+  "Succubus": {
+    pv: 39, rd: 1, mov: 3, for: 0, des: 3, con: 1, men: 5,
+    passivas: [
+      `Passiva 1: Sedução — quando recebe ataque corpo a corpo, o atacante faz teste de MEN; ao falhar, muda o alvo para o aliado mais próximo. Se não alcançar nenhum aliado, apenas perde o turno.`
+    ],
+    ativa: `Sedução Traiçoeira — reação: ao ser alvo de magia de teste DES, pode redirecionar a magia para um inimigo dentro do alcance especificado na própria magia.`,
+    armasExclusivas: {
+      "Chicote Infernal": `Arma exclusiva — 1 mão. Dano: 1d6 de Fogo + DES, ignora RD.`
+    }
+  },
+
+  "Vampiro": {
+    pv: 58, rd: 3, mov: 3, for: 3, des: 2, con: 3, men: 2,
+    passivas: [
+      `Passiva 1: Características Vampíricas — imune a Veneno e dano Necrótico; recebe o dobro de dano Radiante; recebe apenas metade do dano físico pós RD, exceto dano que ignora RD.`,
+      `Passiva 2: Ataque Extra Vampírico — realiza 2 ataques corpo a corpo por turno e cura metade do dano causado pós RD; não recebe cura externa.`
+    ],
+    ativa: `Metamorfose Vampírica — transforma-se em morcego, ignorando obstáculos e efeitos de terreno e recebendo +1 MOV no turno.`
+  }
+};
+
+
+
+// ===== LOGS / ESTADO GERAL =====
+const logs = [];
+let modoView = "detalhada";
+let roundAtual = 1;
+
+const DECKS_KEY = "rpgDecksV2";
+let decks = [];
+let currentDeckEditor = null;
+let previewClasseIndex = null;
+
+// Mapa de classe selecionada por slot (índice em classesDisponiveis)
+const selectedClasses = {}; // { slotId: idx }
+
+// ===== REGRAS DE CURA GLOBAL =====
+const NO_GLOBAL_HEAL_NAMES = new Set([
+  "Parasita Ancestral",
+  "Vampiro",
+  "Lobisomem",
+  // Invocações que não recebem cura global
+  "Urso",
+  "Elemental de Fogo",
+  "Elemental de Vento",
+  "Elemental de Água",
+  "Zumbi"
+  // Lobo Atroz NÃO entra aqui, ele recebe cura global normalmente
+]);
+
+function nomeBase(nome) {
+  if (!nome) return "";
+  return nome.split(" (")[0].trim();
+}
+
+function nomeNaoRecebeCuraGlobal(nome) {
+  return NO_GLOBAL_HEAL_NAMES.has(nomeBase(nome));
+}
+
+// ===== INVOCACOES =====
+const SUMMON_DEFINITIONS = {
+  "Druida da Terra": {
+    nome: "Urso",
+    pv: 35,
+    rd: 3,
+    ephemeral: true,
+    auto: false
+  },
+  "Feiticeiro do Fogo": {
+    nome: "Elemental de Fogo",
+    pv: 15,
+    rd: 3,
+    ephemeral: true,
+    auto: false
+  },
+  "Feiticeiro da Tempestade": {
+    nome: "Elemental de Vento",
+    pv: 20,
+    rd: 5,
+    ephemeral: true,
+    auto: false
+  },
+  "Feiticeiro Glacial": {
+    nome: "Elemental de Água",
+    pv: 25,
+    rd: 2,
+    ephemeral: true,
+    auto: false
+  },
+  "Mago Necromante": {
+    nome: "Zumbi",
+    pv: 10,
+    rd: 0,
+    ephemeral: true,
+    auto: false
+  },
+  "Ranger da Besta": {
+    nome: "Lobo Atroz",
+    pv: 25,
+    rd: 1,
+    ephemeral: false,
+    auto: true
+  }
+};
+
+// slotId (1..MAX_SLOTS) -> { ownerSlot, nome, pvMax, rd, ephemeral }
+const summonSlots = {};
+
+// alvos marcados para dano em área
+const selectedAreaTargets = new Set();
+
+// ===== FUNÇÕES DE APOIO =====
+function formatarHora(date) {
+  return date.toLocaleTimeString("pt-BR", { hour12: false });
+}
+
+function registrarLog({ slot, personagem, tipo, valor, ignorouRD, pvAntes, pvDepois, origem }) {
+  logs.unshift({
+    timestamp: new Date(),
+    slot,
+    personagem,
+    tipo,
+    valor,
+    ignorouRD,
+    pvAntes,
+    pvDepois,
+    origem
+  });
+  renderizarLogs();
+}
+
+function renderizarLogs() {
+  const cont = document.getElementById("logsContainer");
+  if (!cont) return;
+  if (logs.length === 0) {
+    cont.innerHTML = "<p>Nenhuma ação registrada ainda.</p>";
+    return;
+  }
+  cont.innerHTML = logs.map(log => {
+    const ico = log.tipo.includes("cura") ? "💚" : "💥";
+    const rdTxt = log.ignorouRD ? " (ignorou RD)" : "";
+    return `
+      <div class="log-item">
+        <div class="log-main">
+          <span class="log-time">${formatarHora(log.timestamp)}</span>
+          <span class="log-text">
+            Slot ${log.slot} – ${log.personagem || "Sem nome"}:
+            ${ico} ${log.tipo} ${log.valor}${rdTxt}
+          </span>
+        </div>
+        <div class="log-extra">
+          PV efetivo: ${log.pvAntes} → ${log.pvDepois}  <span class="log-origin">[${log.origem}]</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// ===== NORMALIZAÇÃO PARA BUSCA SEM ACENTO =====
+function normalizarTexto(str) {
+  return (str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+// ===== SELECTS / INPUTS DE CLASSE (AUTOCOMPLETE) =====
+function aplicarClasseNoSlot(slotId, idx) {
+  if (idx == null || idx < 0 || idx >= classesDisponiveis.length) return;
+
+  const classe = classesDisponiveis[idx];
+  const hpMaxEl    = document.getElementById("hpMax" + slotId);
+  const hpTempEl   = document.getElementById("hpTemp" + slotId);
+  const hpAtualEl  = document.getElementById("hpAtual" + slotId);
+  const rdEl       = document.getElementById("reducao" + slotId);
+  const resEl      = document.getElementById("resultado" + slotId);
+
+  const basePv = classe.pv || 0;
+  const baseRd = classe.rd || 0;
+
+  if (hpMaxEl)    hpMaxEl.value   = basePv;
+  if (hpTempEl)   hpTempEl.value  = 0;
+  if (hpAtualEl)  hpAtualEl.value = basePv;
+  if (rdEl)       rdEl.value      = baseRd;
+
+  const nomeClasse = classe.nome;
+  if (resEl) {
+    resEl.innerText = `${nomeClasse} → PV Atual: ${basePv} / ${basePv} (Temp: 0)`;
+  }
+
+  selectedClasses[slotId] = idx;
+
+  atualizarStatus(slotId, basePv);
+  setupSummonUIForSlot(slotId, nomeClasse);
+  rebuildAreaTargetsUI();
+  atualizarCompactView();
+
+  const input = document.querySelector(`.classe-input[data-id="${slotId}"]`);
+  if (input) {
+    input.value = nomeClasse;
+    input.readOnly = true; // trava depois de selecionado
+    fecharSugestoes(slotId);
+  }
+}
+
+function mostrarSugestoes(slotId) {
+  const input = document.querySelector(`.classe-input[data-id="${slotId}"]`);
+  const box = document.getElementById("classSuggestions" + slotId);
+  if (!input || !box) return;
+
+  const termo = normalizarTexto(input.value.trim());
+  let matches;
+
+  if (!termo) {
+    // lista completa quando clica/foca sem digitar
+    matches = classesDisponiveis;
+  } else {
+    matches = classesDisponiveis.filter(c =>
+      normalizarTexto(c.nome).includes(termo)
+    );
+  }
+
+  if (!matches.length) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+
+  box.innerHTML = matches
+    .map(c => {
+      const idx = classesDisponiveis.indexOf(c);
+      return `<div class="class-suggestion-item" data-idx="${idx}">${c.nome}</div>`;
+    })
+    .join("");
+
+  box.querySelectorAll(".class-suggestion-item").forEach(el => {
+    el.addEventListener("click", () => {
+      const idx = Number(el.dataset.idx);
+      aplicarClasseNoSlot(slotId, idx);
+    });
+  });
+
+  box.style.display = "block";
+}
+
+function fecharSugestoes(slotId) {
+  const box = document.getElementById("classSuggestions" + slotId);
+  if (!box) return;
+  box.style.display = "none";
+  box.innerHTML = "";
+}
+
+function escolherPrimeiraSugestao(slotId) {
+  const box = document.getElementById("classSuggestions" + slotId);
+  if (!box) return;
+  const el = box.querySelector(".class-suggestion-item");
+  if (!el) return;
+  const idx = Number(el.dataset.idx);
+  aplicarClasseNoSlot(slotId, idx);
+}
+
+function configurarInputsClasse() {
+  const inputs = document.querySelectorAll(".classe-input");
+  inputs.forEach(input => {
+    const slotId = Number(input.dataset.id);
+    if (!slotId) return;
+
+    input.addEventListener("focus", () => {
+      if (!selectedClasses[slotId]) {
+        if (input.value === "" || input.value.startsWith("Personagem") || input.value.startsWith("Slot")) {
+          input.value = "";
+        }
+      }
+      if (!input.readOnly) {
+        mostrarSugestoes(slotId);
+      }
+    });
+
+    input.addEventListener("input", () => {
+      if (!input.readOnly) {
+        mostrarSugestoes(slotId);
+      }
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!input.readOnly) {
+          escolherPrimeiraSugestao(slotId);
+        }
+      }
+    });
+
+    // Ao clicar fora, fechar sugestões (sem limpar)
+    document.addEventListener("click", (e) => {
+      if (!input.contains(e.target) && !document.getElementById("classSuggestions" + slotId)?.contains(e.target)) {
+        fecharSugestoes(slotId);
+      }
+    });
+  });
+}
+
+function obterNomeClasse(id) {
+  // Se for slot de invocação, usa o nome da invocação
+  if (summonSlots[id]) {
+    return summonSlots[id].nome;
+  }
+  const idx = selectedClasses[id];
+  if (idx != null && idx >= 0 && idx < classesDisponiveis.length) {
+    return classesDisponiveis[idx].nome;
+  }
+  return "Personagem " + id;
+}
+
+function isParasita(id) {
+  return nomeBase(obterNomeClasse(id)) === "Parasita Ancestral";
+}
+
+function aplicarDanoEmHP(hpAtual, hpTemp, dano) {
+  let restante = dano;
+  if (restante <= 0) return { hpAtual, hpTemp };
+  if (hpTemp > 0) {
+    if (restante <= hpTemp) {
+      hpTemp -= restante;
+      restante = 0;
+    } else {
+      restante -= hpTemp;
+      hpTemp = 0;
+    }
+  }
+  if (restante > 0) {
+    hpAtual -= restante;
+    if (hpAtual < 0) hpAtual = 0;
+  }
+  return { hpAtual, hpTemp };
+}
+
+// ===== STATUS / VISUAL =====
+function atualizarStatus(id, hpAtual) {
+  const statusEl = document.getElementById("status" + id);
+  const card = document.getElementById("card" + id);
+  const hpTempEl = document.getElementById("hpTemp" + id);
+  if (!statusEl || !card) return;
+  const hpTemp = hpTempEl ? Number(hpTempEl.value) || 0 : 0;
+
+  if (summonSlots[id]) {
+    const info = summonSlots[id];
+    const total = hpAtual + hpTemp;
+
+    if (info.ephemeral && total <= 0) {
+      removeSummonSlot(id);
+      return;
+    }
+
+    if (total <= 0) {
+      statusEl.textContent = "Caído (0 PV)";
+      statusEl.classList.add("dead");
+      card.classList.add("collapsed");
+    } else {
+      statusEl.textContent = info.nome;
+      statusEl.classList.remove("dead");
+      card.classList.remove("collapsed");
+    }
+    return;
+  }
+
+  if (isParasita(id)) {
+    const total = hpAtual + hpTemp;
+    if (total <= 0) {
+      statusEl.textContent = "Casulo (0 PV)";
+      card.classList.add("collapsed");
+    } else {
+      statusEl.textContent = `Casulo (${total} PV)`;
+      card.classList.remove("collapsed");
+    }
+    statusEl.classList.remove("dead");
+    return;
+  }
+
+  if (hpAtual <= 0 && hpTemp <= 0) {
+    statusEl.textContent = "Caído (0 PV)";
+    statusEl.classList.add("dead");
+    card.classList.add("collapsed");
+  } else {
+    statusEl.textContent = "Vivo";
+    statusEl.classList.remove("dead");
+    card.classList.remove("collapsed");
+  }
+}
+
+function toggleCollapse(id) {
+  const card = document.getElementById("card" + id);
+  if (!card) return;
+  card.classList.toggle("collapsed");
+}
+
+// ===== VIEW / QUANTIDADE / METAGAME =====
+function isSummonActiveAtSlot(id) {
+  return !!summonSlots[id];
+}
+
+function atualizarQuantidade() {
+  const matchEl = document.getElementById("matchSize");
+  if (!matchEl) return;
+
+  // deixa o usuário apagar o campo sem o valor ficar pulando sozinho
+  const raw = matchEl.value;
+  if (raw === "") {
+    return;
+  }
+
+  let n = Number(raw);
+  if (Number.isNaN(n)) {
+    n = 1;
+  }
+
+  // limite de personagens base: 1 a 16
+  if (n < 1) n = 1;
+  if (n > 16) n = 16; // 16 personagens base
+
+  matchEl.value = n;
+
+  for (let i = 1; i <= MAX_SLOTS; i++) {
+    const card = document.getElementById("card" + i);
+    if (!card) continue;
+
+    const isBase = i <= n;
+    const isSummon = isSummonActiveAtSlot(i);
+
+    // base sempre até n; invocações ocupam slots acima de n
+    card.style.display = (isBase || isSummon) ? "block" : "none";
+  }
+
+  atualizarCompactView();
+  rebuildAreaTargetsUI();
+}
+
+
+function mudarView(view) {
+  modoView = view;
+  const detalhada = document.getElementById("viewDetalhada");
+  const compacta  = document.getElementById("viewCompacta");
+  const logsView  = document.getElementById("viewLogs");
+  const decksView = document.getElementById("viewDecks");
+  const patchesView = document.getElementById("viewPatches");
+
+  if (detalhada) detalhada.style.display = (view === "detalhada") ? "block" : "none";
+  if (compacta)  compacta.style.display  = (view === "compacta")  ? "block" : "none";
+  if (logsView)  logsView.style.display  = (view === "logs")      ? "block" : "none";
+  if (decksView) decksView.style.display = (view === "decks")     ? "block" : "none";
+  if (patchesView) patchesView.style.display = (view === "patches") ? "block" : "none";
+
+  document.querySelectorAll(".view-btn").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.view === view);
+  });
+
+  if (view === "compacta") {
+    atualizarCompactView();
+  } else if (view === "logs") {
+    renderizarLogs();
+  } else if (view === "decks") {
+    atualizarDeckList();
+    popularDetalhesClasses();
+    mostrarDeckHome();
+  } else if (view === "patches") {
+    mostrarPatchNotas();
+  }
+}
+
+function onMetagameChange() {
+  const sel = document.getElementById("metagameSelect");
+  if (!sel) return;
+  const val = sel.value;
+  if (val === "decks") {
+    mudarView("decks");
+  } else if (val === "patches") {
+    mudarView("patches");
+  }
+}
+
+function atualizarCompactView() {
+  if (modoView !== "compacta") return;
+  const grid = document.getElementById("compactGrid");
+  if (!grid) return;
+  grid.innerHTML = "";
+
+  for (let i = 1; i <= MAX_SLOTS; i++) {
+    const card = document.getElementById("card" + i);
+    if (!card || card.style.display === "none") continue;
+
+    const hpMaxEl   = document.getElementById("hpMax" + i);
+    const hpTempEl  = document.getElementById("hpTemp" + i);
+    const hpAtualEl = document.getElementById("hpAtual" + i);
+    if (!hpMaxEl || !hpAtualEl || !hpTempEl) continue;
+    const hpMax   = Number(hpMaxEl.value)   || 0;
+    const hpAtual = Number(hpAtualEl.value) || 0;
+    const hpTemp  = Number(hpTempEl.value)  || 0;
+    const nome    = obterNomeClasse(i);
+
+    const item = document.createElement("div");
+    item.className = "compact-item" + (hpAtual <= 0 && hpTemp <= 0 ? " compact-dead" : "");
+    item.innerHTML = `
+      <div class="compact-title">${nome}</div>
+      <div class="compact-hp">PV: ${hpAtual} / ${hpMax} (Temp: ${hpTemp})</div>
+    `;
+    grid.appendChild(item);
+  }
+}
+
+// ===== CÁLCULO POR SLOT =====
+function calcular(id) {
+  const hpMaxEl    = document.getElementById("hpMax" + id);
+  const hpTempEl   = document.getElementById("hpTemp" + id);
+  const hpAtualEl  = document.getElementById("hpAtual" + id);
+  const reducaoEl  = document.getElementById("reducao" + id);
+  const rdEspEl    = document.getElementById("rdEspecial" + id);
+  const danoEl     = document.getElementById("dano" + id);
+  const danoExtraEl= document.getElementById("danoExtra" + id);
+  const curaEl     = document.getElementById("cura" + id);
+  const resEl      = document.getElementById("resultado" + id);
+
+  if (!hpMaxEl || !hpTempEl || !hpAtualEl) return;
+
+  let hpMax    = Number(hpMaxEl.value)    || 0;
+  let hpTemp   = Number(hpTempEl.value)   || 0;
+  let hpAtual  = Number(hpAtualEl.value)  || 0;
+  let reducao  = Number(reducaoEl ? reducaoEl.value : 0) || 0;
+  let dano     = Number(danoEl ? danoEl.value : 0) || 0;
+  let danoExtra= Number(danoExtraEl ? danoExtraEl.value : 0) || 0;
+  let cura     = Number(curaEl ? curaEl.value : 0) || 0;
+  const rdEspecial = rdEspEl && rdEspEl.checked;
+
+  const nomeClasse = obterNomeClasse(id);
+
+  if (dano > 0) {
+    let efetivo;
+    if (rdEspecial) {
+      let sobra = dano - reducao;
+      if (sobra < 0) sobra = 0;
+      efetivo = Math.floor(sobra / 2);
+    } else {
+      efetivo = dano - reducao;
+      if (efetivo < 0) efetivo = 0;
+    }
+    const beforeTotal = hpAtual + hpTemp;
+    const novo = aplicarDanoEmHP(hpAtual, hpTemp, efetivo);
+    hpAtual = novo.hpAtual;
+    hpTemp  = novo.hpTemp;
+    const afterTotal = hpAtual + hpTemp;
+    if (efetivo > 0) {
+      registrarLog({
+        slot: id,
+        personagem: nomeClasse,
+        tipo: "dano",
+        valor: dano,
+        ignorouRD: false,
+        pvAntes: beforeTotal,
+        pvDepois: afterTotal,
+        origem: "slot"
+      });
+    }
+  }
+
+  if (danoExtra > 0) {
+    const beforeTotal = hpAtual + hpTemp;
+    const novo = aplicarDanoEmHP(hpAtual, hpTemp, danoExtra);
+    hpAtual = novo.hpAtual;
+    hpTemp  = novo.hpTemp;
+    const afterTotal = hpAtual + hpTemp;
+    registrarLog({
+      slot: id,
+      personagem: nomeClasse,
+      tipo: "dano_sem_rd",
+      valor: danoExtra,
+      ignorouRD: true,
+      pvAntes: beforeTotal,
+      pvDepois: afterTotal,
+      origem: "slot"
+    });
+  }
+
+  if (cura > 0) {
+    const beforeTotal = hpAtual + hpTemp;
+    hpAtual += cura;
+    if (hpMax > 0 && hpAtual > hpMax) hpAtual = hpMax;
+    const afterTotal = hpAtual + hpTemp;
+    registrarLog({
+      slot: id,
+      personagem: nomeClasse,
+      tipo: "cura",
+      valor: cura,
+      ignorouRD: false,
+      pvAntes: beforeTotal,
+      pvDepois: afterTotal,
+      origem: "slot"
+    });
+  }
+
+  if (hpAtual < 0) hpAtual = 0;
+  if (hpMax > 0 && hpAtual > hpMax) hpAtual = hpMax;
+  if (hpTemp < 0) hpTemp = 0;
+
+  hpAtualEl.value = hpAtual;
+  hpTempEl.value  = hpTemp;
+
+  if (resEl) {
+    resEl.innerText = `${nomeClasse} → PV Atual: ${hpAtual} / ${hpMax} (Temp: ${hpTemp})`;
+  }
+
+  if (danoEl) danoEl.value = "0";
+  if (danoExtraEl) danoExtraEl.value = "0";
+  if (curaEl) curaEl.value = "0";
+
+  atualizarStatus(id, hpAtual);
+  atualizarCompactView();
+}
+
+// ===== GLOBAL (DANO/CURA) =====
+function aplicarGlobal() {
+  const curaGlobal = Number(document.getElementById("curaGlobal").value) || 0;
+  const danoGlobal = Number(document.getElementById("danoGlobal").value) || 0;
+  const ignorarRDGlobal = document.getElementById("ignorarRDGlobal").checked;
+
+  if (curaGlobal === 0 && danoGlobal === 0) return;
+
+  for (let id = 1; id <= MAX_SLOTS; id++) {
+    const card = document.getElementById("card" + id);
+    if (!card || card.style.display === "none") continue;
+
+    const hpMaxEl   = document.getElementById("hpMax" + id);
+    const hpTempEl  = document.getElementById("hpTemp" + id);
+    const hpAtualEl = document.getElementById("hpAtual" + id);
+    const rdEl      = document.getElementById("reducao" + id);
+    const rdEspEl   = document.getElementById("rdEspecial" + id);
+    const resEl     = document.getElementById("resultado" + id);
+
+    if (!hpMaxEl || !hpTempEl || !hpAtualEl) continue;
+
+    let hpMax   = Number(hpMaxEl.value)   || 0;
+    let hpTemp  = Number(hpTempEl.value)  || 0;
+    let hpAtual = Number(hpAtualEl.value) || 0;
+    const rd    = Number(rdEl ? rdEl.value : 0) || 0;
+    const rdEspecial = rdEspEl && rdEspEl.checked;
+    const nomeClasse = obterNomeClasse(id);
+    const ignoraCuraGlobal = nomeNaoRecebeCuraGlobal(nomeClasse);
+
+    const estaCaido = (hpAtual <= 0 && hpTemp <= 0); // NOVO: morto/caído
+
+    let beforeTotal = hpAtual + hpTemp;
+
+    // Dano global continua funcionando normalmente (até em quem já está caído, se você quiser manter assim)
+    if (danoGlobal > 0) {
+      let efetivo;
+      if (ignorarRDGlobal) {
+        efetivo = danoGlobal;
+      } else if (rdEspecial) {
+        let sobra = danoGlobal - rd;
+        if (sobra < 0) sobra = 0;
+        efetivo = Math.floor(sobra / 2);
+      } else {
+        efetivo = danoGlobal - rd;
+        if (efetivo < 0) efetivo = 0;
+      }
+
+      const novo = aplicarDanoEmHP(hpAtual, hpTemp, efetivo);
+      hpAtual = novo.hpAtual;
+      hpTemp  = novo.hpTemp;
+      const afterTotal = hpAtual + hpTemp;
+
+      if (efetivo > 0) {
+        registrarLog({
+          slot: id,
+          personagem: nomeClasse,
+          tipo: ignorarRDGlobal ? "dano_global_sem_rd" : "dano_global",
+          valor: danoGlobal,
+          ignorouRD: ignorarRDGlobal,
+          pvAntes: beforeTotal,
+          pvDepois: afterTotal,
+          origem: "global"
+        });
+      }
+      beforeTotal = afterTotal;
+    }
+
+    // ⚠️ AQUI O PULO DO GATO:
+    // cura global NÃO afeta mortos/caídos e nem quem está na lista de "não recebe cura global"
+    if (curaGlobal > 0 && !ignoraCuraGlobal && !estaCaido) {
+      const antes = hpAtual + hpTemp;
+      hpAtual += curaGlobal;
+      if (hpMax > 0 && hpAtual > hpMax) hpAtual = hpMax;
+      const depois = hpAtual + hpTemp;
+      registrarLog({
+        slot: id,
+        personagem: nomeClasse,
+        tipo: "cura_global",
+        valor: curaGlobal,
+        ignorouRD: false,
+        pvAntes: antes,
+        pvDepois: depois,
+        origem: "global"
+      });
+    }
+
+    if (hpAtual < 0) hpAtual = 0;
+    if (hpTemp < 0) hpTemp = 0;
+
+    hpAtualEl.value = hpAtual;
+    hpTempEl.value  = hpTemp;
+
+    if (resEl) {
+      resEl.innerText = `${nomeClasse} → PV Atual: ${hpAtual} / ${hpMax} (Temp: ${hpTemp})`;
+    }
+
+    atualizarStatus(id, hpAtual);
+  }
+
+  document.getElementById("curaGlobal").value = "0";
+  document.getElementById("danoGlobal").value = "0";
+
+  atualizarCompactView();
+}
+
+
+// ===== MAGIA AJUDA =====
+function magiaAjuda() {
+  const ok = confirm("Deseja utilizar a MAGIA AJUDA?");
+  if (!ok) return;
+
+  for (let id = 1; id <= MAX_SLOTS; id++) {
+    const card = document.getElementById("card" + id);
+    if (!card || card.style.display === "none") continue;
+
+    const hpMaxEl   = document.getElementById("hpMax" + id);
+    const hpTempEl  = document.getElementById("hpTemp" + id);
+    const hpAtualEl = document.getElementById("hpAtual" + id);
+    const resEl     = document.getElementById("resultado" + id);
+    if (!hpMaxEl || !hpTempEl || !hpAtualEl) continue;
+
+    let hpMax   = Number(hpMaxEl.value)   || 0;
+    let hpTemp  = Number(hpTempEl.value)  || 0;
+    let hpAtual = Number(hpAtualEl.value) || 0;
+    const nomeClasse = obterNomeClasse(id);
+    const ignoraCuraGlobal = nomeNaoRecebeCuraGlobal(nomeClasse);
+
+    const estaCaido = (hpAtual <= 0 && hpTemp <= 0); // NOVO
+
+    // Se está marcado como "não recebe cura global" OU está caído, ignora completamente a Magia Ajuda
+    if (ignoraCuraGlobal || estaCaido) {
+      if (resEl) {
+        resEl.innerText = `${nomeClasse} → PV Atual: ${hpAtual} / ${hpMax} (Temp: ${hpTemp})`;
+      }
+      atualizarStatus(id, hpAtual);
+      continue;
+    }
+
+    // Magia Ajuda só afeta aliados vivos
+    hpMax += 5;
+    hpMaxEl.value = hpMax;
+
+    const beforeTotal = hpAtual + hpTemp;
+    hpAtual += 5;
+    if (hpMax > 0 && hpAtual > hpMax) hpAtual = hpMax;
+    const afterTotal = hpAtual + hpTemp;
+    hpAtualEl.value = hpAtual;
+
+    registrarLog({
+      slot: id,
+      personagem: nomeClasse,
+      tipo: "magia_ajuda",
+      valor: 5,
+      ignorouRD: false,
+      pvAntes: beforeTotal,
+      pvDepois: afterTotal,
+      origem: "magia_ajuda"
+    });
+
+    if (resEl) {
+      resEl.innerText = `${nomeClasse} → PV Atual: ${hpAtual} / ${hpMax} (Temp: ${hpTemp})`;
+    }
+    atualizarStatus(id, hpAtual);
+  }
+
+  atualizarCompactView();
+}
+
+
+// ===== DANO EM ÁREA =====
+function rebuildAreaTargetsUI() {
+  const cont = document.getElementById("danoAreaTargets");
+  if (!cont) return;
+  cont.innerHTML = "";
+
+  for (let id = 1; id <= MAX_SLOTS; id++) {
+    const card = document.getElementById("card" + id);
+    if (!card || card.style.display === "none") continue;
+
+    const nome = obterNomeClasse(id);
+    const shortNome = nome.length > 12 ? nome.slice(0, 12) + "…" : nome;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "area-target-btn" + (selectedAreaTargets.has(id) ? " selected" : "");
+    btn.textContent = id + ": " + shortNome;
+    btn.addEventListener("click", () => toggleAreaTarget(id));
+    cont.appendChild(btn);
+  }
+}
+
+function toggleAreaTarget(id) {
+  if (selectedAreaTargets.has(id)) {
+    selectedAreaTargets.delete(id);
+  } else {
+    selectedAreaTargets.add(id);
+  }
+  rebuildAreaTargetsUI();
+}
+
+function aplicarDanoArea() {
+  const danoAreaEl = document.getElementById("danoArea");
+  if (!danoAreaEl) return;
+  const danoArea = Number(danoAreaEl.value) || 0;
+  const ignorarRDArea = document.getElementById("ignorarRDArea").checked;
+
+  if (danoArea <= 0 || selectedAreaTargets.size === 0) return;
+
+  selectedAreaTargets.forEach(id => {
+    const card = document.getElementById("card" + id);
+    if (!card || card.style.display === "none") return;
+
+    const hpMaxEl   = document.getElementById("hpMax" + id);
+    const hpTempEl  = document.getElementById("hpTemp" + id);
+    const hpAtualEl = document.getElementById("hpAtual" + id);
+    const rdEl      = document.getElementById("reducao" + id);
+    const rdEspEl   = document.getElementById("rdEspecial" + id);
+    const resEl     = document.getElementById("resultado" + id);
+    if (!hpMaxEl || !hpTempEl || !hpAtualEl) return;
+
+    let hpMax   = Number(hpMaxEl.value)   || 0;
+    let hpTemp  = Number(hpTempEl.value)  || 0;
+    let hpAtual = Number(hpAtualEl.value) || 0;
+    const rd    = Number(rdEl ? rdEl.value : 0) || 0;
+    const rdEspecial = rdEspEl && rdEspEl.checked;
+    const nomeClasse = obterNomeClasse(id);
+
+    let efetivo;
+    if (ignorarRDArea) {
+      efetivo = danoArea;
+    } else if (rdEspecial) {
+      let sobra = danoArea - rd;
+      if (sobra < 0) sobra = 0;
+      efetivo = Math.floor(sobra / 2);
+    } else {
+      efetivo = danoArea - rd;
+      if (efetivo < 0) efetivo = 0;
+    }
+
+    const beforeTotal = hpAtual + hpTemp;
+    const novo = aplicarDanoEmHP(hpAtual, hpTemp, efetivo);
+    hpAtual = novo.hpAtual;
+    hpTemp  = novo.hpTemp;
+    const afterTotal = hpAtual + hpTemp;
+
+    if (efetivo > 0) {
+      registrarLog({
+        slot: id,
+        personagem: nomeClasse,
+        tipo: ignorarRDArea ? "dano_area_sem_rd" : "dano_area",
+        valor: danoArea,
+        ignorouRD: ignorarRDArea,
+        pvAntes: beforeTotal,
+        pvDepois: afterTotal,
+        origem: "area"
+      });
+    }
+
+    hpAtualEl.value = hpAtual;
+    hpTempEl.value  = hpTemp;
+
+    if (resEl) {
+      resEl.innerText = `${nomeClasse} → PV Atual: ${hpAtual} / ${hpMax} (Temp: ${hpTemp})`;
+    }
+    atualizarStatus(id, hpAtual);
+  });
+
+  danoAreaEl.value = "0";
+  selectedAreaTargets.clear();
+  document.getElementById("ignorarRDArea").checked = false;
+
+  rebuildAreaTargetsUI();
+  atualizarCompactView();
+}
+</script>
+
+<!-- JS PARTE 3 -->
+<script>
+  // ===== ROUND / PARASITA =====
+  function aplicarRoundParasita(deltaRounds) {
+    if (deltaRounds <= 0) return;
+  
+    for (let id = 1; id <= MAX_SLOTS; id++) {
+      if (!isParasita(id)) continue;
+      const card = document.getElementById("card" + id);
+      if (!card || card.style.display === "none") continue;
+  
+      const hpMaxEl   = document.getElementById("hpMax" + id);
+      const hpTempEl  = document.getElementById("hpTemp" + id);
+      const hpAtualEl = document.getElementById("hpAtual" + id);
+      const resEl     = document.getElementById("resultado" + id);
+      if (!hpTempEl || !hpAtualEl) continue;
+  
+      let hpMax   = Number(hpMaxEl ? hpMaxEl.value : 0) || 0;
+      let hpTemp  = Number(hpTempEl.value) || 0;
+      let hpAtual = Number(hpAtualEl.value) || 0;
+  
+      hpAtual += 10 * deltaRounds;
+      if (hpMax > 0 && hpAtual > hpMax) hpAtual = hpMax;
+  
+      hpAtualEl.value = hpAtual;
+  
+      const nomeClasse = obterNomeClasse(id);
+      if (resEl) {
+        resEl.innerText = `${nomeClasse} → PV Atual: ${hpAtual} / ${hpMax} (Temp: ${hpTemp})`;
+      }
+      atualizarStatus(id, hpAtual);
+    }
+    atualizarCompactView();
+  }
+  
+  function resetParasitaHP() {
+    for (let id = 1; id <= MAX_SLOTS; id++) {
+      if (!isParasita(id)) continue;
+      const hpTempEl  = document.getElementById("hpTemp" + id);
+      const hpAtualEl = document.getElementById("hpAtual" + id);
+      const hpMaxEl   = document.getElementById("hpMax" + id);
+      const resEl     = document.getElementById("resultado" + id);
+      if (!hpTempEl || !hpAtualEl) continue;
+  
+      let hpMax = Number(hpMaxEl ? hpMaxEl.value : 0) || 0;
+      hpTempEl.value  = 0;
+      hpAtualEl.value = 0;
+  
+      const nomeClasse = obterNomeClasse(id);
+      if (resEl) {
+        resEl.innerText = `${nomeClasse} → PV Atual: 0 / 0 (Temp: 0)`;
+      }
+      atualizarStatus(id, 0);
+    }
+    atualizarCompactView();
+  }
+  
+  function alterarRound(delta) {
+    const oldRound = roundAtual;
+    roundAtual += delta;
+    if (roundAtual < 1) roundAtual = 1;
+    document.getElementById("roundValor").innerText = roundAtual;
+  
+    const diff = roundAtual - oldRound;
+    if (diff > 0) {
+      aplicarRoundParasita(diff);
+    }
+  }
+  
+  // ===== NOVO JOGO =====
+  function novoJogo() {
+    const ok = confirm("Deseja iniciar uma nova partida?");
+    if (!ok) return;
+
+    roundAtual = 1;
+    const roundEl = document.getElementById("roundValor");
+    if (roundEl) roundEl.innerText = "1";
+    resetParasitaHP();
+
+    logs.length = 0;
+    renderizarLogs();
+
+    const numFields = ["danoGlobal","curaGlobal","danoArea"];
+    numFields.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = "0";
+    });
+    const chkArea = document.getElementById("ignorarRDArea");
+    if (chkArea) chkArea.checked = false;
+    const chkGlobal = document.getElementById("ignorarRDGlobal");
+    if (chkGlobal) chkGlobal.checked = false;
+
+    selectedAreaTargets.clear();
+    rebuildAreaTargetsUI();
+
+    clearAllSummons();
+
+    for (let i = 1; i <= MAX_SLOTS; i++) {
+      const card = document.getElementById("card" + i);
+      if (!card) continue;
+
+      const headerTitle = card.querySelector(".card-header h2");
+      if (headerTitle) headerTitle.textContent = "Slot " + i;
+
+      const input = document.querySelector(`.classe-input[data-id="${i}"]`);
+      if (input) {
+        input.readOnly = false;
+        input.value = "";
+      }
+      selectedClasses[i] = null;
+
+      const hpMaxEl   = document.getElementById("hpMax" + i);
+      const hpTempEl  = document.getElementById("hpTemp" + i);
+      const hpAtualEl = document.getElementById("hpAtual" + i);
+      const rdEl      = document.getElementById("reducao" + i);
+      const rdEspEl   = document.getElementById("rdEspecial" + i);
+      const resEl     = document.getElementById("resultado" + i);
+
+      if (hpMaxEl)   hpMaxEl.value = 0;
+      if (hpTempEl)  hpTempEl.value = 0;
+      if (hpAtualEl) hpAtualEl.value = 0;
+      if (rdEl)      rdEl.value = 0;
+      if (rdEspEl)   rdEspEl.checked = false;
+      if (resEl)     resEl.innerText = `PV Atual: 0 / 0 (Temp: 0)`;
+
+      atualizarStatus(i, 0);
+    }
+
+    atualizarQuantidade();
+    atualizarCompactView();
+    mudarView("detalhada");
+  }
+
+  // ===== ZEROS NOS INPUTS =====
+  function configurarZeros() {
+    document.querySelectorAll('input[type="number"]').forEach(input => {
+      input.addEventListener('focus', () => {
+        if (input.value === "0") input.value = "";
+      });
+      input.addEventListener('blur', () => {
+        if (input.value === "") input.value = "0";
+      });
+    });
+  }
+  
+  // ===== INVOCACOES: GERENCIAMENTO DE SLOTS =====
+  function clearAllSummons() {
+    for (let id = 1; id <= MAX_SLOTS; id++) {
+      if (summonSlots[id]) {
+        removeSummonSlot(id);
+      }
+    }
+  }
+  
+  function findSummonSlotByOwner(ownerSlot) {
+    for (let id = 1; id <= MAX_SLOTS; id++) {
+      if (summonSlots[id] && summonSlots[id].ownerSlot === ownerSlot) {
+        return id;
+      }
+    }
+    return null;
+  }
+  
+  function isBaseSlot(id) {
+    const matchEl = document.getElementById("matchSize");
+    let n = Number(matchEl ? matchEl.value : 3) || 3;
+    if (n < 1) n = 1;
+    if (n > MAX_SLOTS) n = MAX_SLOTS;
+    return id <= n;
+  }
+  
+  function findFreeSummonSlot() {
+    for (let id = 1; id <= MAX_SLOTS; id++) {
+      if (isBaseSlot(id)) continue;
+      if (!summonSlots[id]) return id;
+    }
+    return null;
+  }
+  
+  function createSummonSlot(ownerSlot, def) {
+    if (!def) return;
+  
+    const existing = findSummonSlotByOwner(ownerSlot);
+    if (existing != null) {
+      return;
+    }
+  
+    const freeSlot = findFreeSummonSlot();
+    if (freeSlot == null) {
+      alert("Sem slots livres para invocação (máximo de 4 invocações além dos personagens base).");
+      return;
+    }
+  
+    summonSlots[freeSlot] = {
+      ownerSlot,
+      nome: def.nome,
+      pvMax: def.pv,
+      rd: def.rd,
+      ephemeral: def.ephemeral
+    };
+  
+    const card = document.getElementById("card" + freeSlot);
+    const headerTitle = card.querySelector(".card-header h2");
+    if (headerTitle) headerTitle.textContent = def.nome;
+  
+    const hpMaxEl   = document.getElementById("hpMax" + freeSlot);
+    const hpTempEl  = document.getElementById("hpTemp" + freeSlot);
+    const hpAtualEl = document.getElementById("hpAtual" + freeSlot);
+    const rdEl      = document.getElementById("reducao" + freeSlot);
+    const rdEspEl   = document.getElementById("rdEspecial" + freeSlot);
+    const resEl     = document.getElementById("resultado" + freeSlot);
+  
+    if (hpMaxEl)   hpMaxEl.value = def.pv;
+    if (hpTempEl)  hpTempEl.value = 0;
+    if (hpAtualEl) hpAtualEl.value = def.pv;
+    if (rdEl)      rdEl.value = def.rd;
+    if (rdEspEl)   rdEspEl.checked = false;
+  
+    if (resEl) {
+      resEl.innerText = `${def.nome} → PV Atual: ${def.pv} / ${def.pv} (Temp: 0)`;
+    }
+  
+    card.style.display = "block";
+    atualizarStatus(freeSlot, def.pv);
+    atualizarCompactView();
+    rebuildAreaTargetsUI();
+  }
+  
+  function removeSummonSlot(slotId) {
+    const info = summonSlots[slotId];
+    if (!info) return;
+  
+    const ownerSlot = info.ownerSlot;
+    const cb = document.getElementById("invocaCheckbox" + ownerSlot);
+    if (cb) cb.checked = false;
+  
+    delete summonSlots[slotId];
+  
+    const card = document.getElementById("card" + slotId);
+    if (card) {
+      const headerTitle = card.querySelector(".card-header h2");
+      if (headerTitle) headerTitle.textContent = "Slot " + slotId;
+  
+      const hpMaxEl   = document.getElementById("hpMax" + slotId);
+      const hpTempEl  = document.getElementById("hpTemp" + slotId);
+      const hpAtualEl = document.getElementById("hpAtual" + slotId);
+      const rdEl      = document.getElementById("reducao" + slotId);
+      const rdEspEl   = document.getElementById("rdEspecial" + slotId);
+      const resEl     = document.getElementById("resultado" + slotId);
+  
+      if (hpMaxEl)   hpMaxEl.value = 0;
+      if (hpTempEl)  hpTempEl.value = 0;
+      if (hpAtualEl) hpAtualEl.value = 0;
+      if (rdEl)      rdEl.value = 0;
+      if (rdEspEl)   rdEspEl.checked = false;
+      if (resEl)     resEl.innerText = `PV Atual: 0 / 0 (Temp: 0)`;
+  
+      card.style.display = "none";
+    }
+  
+    atualizarCompactView();
+    rebuildAreaTargetsUI();
+  }
+  
+  function setupSummonUIForSlot(ownerSlot, nomeClasseForcado) {
+    const container = document.getElementById("invocacoes" + ownerSlot);
+    if (!container) return;
+    container.style.display = "none";
+    container.innerHTML = "";
+  
+    const idx = selectedClasses[ownerSlot];
+    if (idx == null || idx < 0 || idx >= classesDisponiveis.length) return;
+  
+    const nomeClasse = nomeClasseForcado || classesDisponiveis[idx].nome;
+    const def = SUMMON_DEFINITIONS[nomeClasse];
+    if (!def) return;
+  
+    if (def.auto) {
+      container.innerHTML = `<label>Invocação automática: ${def.nome}</label>`;
+      container.style.display = "block";
+      if (findSummonSlotByOwner(ownerSlot) == null) {
+        createSummonSlot(ownerSlot, def);
+      }
+    } else {
+      const checkboxId = "invocaCheckbox" + ownerSlot;
+      container.innerHTML = `
+        <label>
+          <input type="checkbox" id="${checkboxId}">
+          Invocar ${def.nome}
+        </label>
+      `;
+      container.style.display = "block";
+      const cb = document.getElementById(checkboxId);
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          createSummonSlot(ownerSlot, def);
+        } else {
+          const slotId = findSummonSlotByOwner(ownerSlot);
+          if (slotId != null) removeSummonSlot(slotId);
+        }
+      });
+    }
+  }
+  
+  function setupSummonUIForAllSlots() {
+    const matchEl = document.getElementById("matchSize");
+    let n = Number(matchEl ? matchEl.value : 3) || 3;
+    if (n < 1) n = 1;
+    if (n > MAX_SLOTS) n = MAX_SLOTS;
+
+    for (let i = 1; i <= n; i++) {
+      setupSummonUIForSlot(i);
+    }
+    rebuildAreaTargetsUI();
+  }
+  
+    // ===== DECKS (LOCALSTORAGE) =====
+    function carregarDecksDoStorage() {
+    try {
+      const raw = localStorage.getItem(DECKS_KEY);
+      decks = raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      decks = [];
+    }
+  }
+
+  function salvarDecksNoStorage() {
+    try {
+      localStorage.setItem(DECKS_KEY, JSON.stringify(decks));
+    } catch (e) {
+      // ignora
+    }
+  }
+
+  function atualizarDeckList() {
+    const cont = document.getElementById("deckList");
+    if (!cont) return;
+    if (decks.length === 0) {
+      cont.innerHTML = "<p>Nenhum deck salvo ainda.</p>";
+      return;
+    }
+    cont.innerHTML = decks
+      .map((deck, index) => {
+        return `
+        <div class="deck-list-item">
+          <div>
+            <div class="deck-name">${deck.nome}</div>
+          </div>
+          <div class="deck-buttons">
+            <button type="button" onclick="usarDeck(${index})">Utilizar</button>
+            <button type="button" onclick="editarDeck(${index})">Editar</button>
+            <button type="button" onclick="excluirDeck(${index})">Excluir</button>
+          </div>
+        </div>
+      `;
+      })
+      .join("");
+  }
+
+  function usarDeck(index) {
+    const deck = decks[index];
+    if (!deck) return;
+
+    clearAllSummons();
+
+    const size = deck.size || 3;
+    const matchSelect = document.getElementById("matchSize");
+    if (matchSelect) {
+      let val = size;
+      if (val < 1) val = 1;
+      if (val > MAX_SLOTS) val = MAX_SLOTS;
+      matchSelect.value = String(val);
+    }
+
+    atualizarQuantidade();
+
+    for (let i = 1; i <= MAX_SLOTS; i++) {
+      const card = document.getElementById("card" + i);
+      if (!card) continue;
+      card.style.display = i <= size ? "block" : "none";
+
+      const hpMaxEl = document.getElementById("hpMax" + i);
+      const hpTempEl = document.getElementById("hpTemp" + i);
+      const hpAtualEl = document.getElementById("hpAtual" + i);
+      const rdEl = document.getElementById("reducao" + i);
+      const rdEspEl = document.getElementById("rdEspecial" + i);
+      const resEl = document.getElementById("resultado" + i);
+      const input = document.querySelector(`.classe-input[data-id="${i}"]`);
+
+      if (i <= size) {
+        const slotData = deck.slots[i - 1];
+        const idx = slotData ? slotData.classeIndex : null;
+        if (idx != null) {
+          aplicarClasseNoSlot(i, idx);
+        } else {
+          selectedClasses[i] = null;
+          if (input) {
+            input.readOnly = false;
+            input.value = "";
+          }
+        }
+      } else {
+        selectedClasses[i] = null;
+        if (input) {
+          input.readOnly = false;
+          input.value = "";
+        }
+        if (hpMaxEl) hpMaxEl.value = 0;
+        if (hpTempEl) hpTempEl.value = 0;
+        if (hpAtualEl) hpAtualEl.value = 0;
+        if (rdEl) rdEl.value = 0;
+        if (rdEspEl) rdEspEl.checked = false;
+        if (resEl) resEl.innerText = `PV Atual: 0 / 0 (Temp: 0)`;
+        atualizarStatus(i, 0);
+      }
+    }
+
+    setupSummonUIForAllSlots();
+    rebuildAreaTargetsUI();
+    atualizarCompactView();
+    alert("Deck carregado para a calculadora!");
+  }
+
+  function excluirDeck(index) {
+    if (!confirm("Excluir esse deck?")) return;
+    decks.splice(index, 1);
+    salvarDecksNoStorage();
+    atualizarDeckList();
+  }
+
+  function exportarDecks() {
+    if (!decks.length) {
+      alert("Não há decks para exportar.");
+      return;
+    }
+    const dataStr =
+      "data:text/json;charset=utf-8," +
+      encodeURIComponent(JSON.stringify(decks, null, 2));
+    const a = document.createElement("a");
+    a.setAttribute("href", dataStr);
+    a.setAttribute("download", "decks_rpg.json");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function importarDecks() {
+    const txt = (document.getElementById("deckImportText").value || "").trim();
+    if (!txt) {
+      alert("Cole o JSON dos decks primeiro.");
+      return;
+    }
+    try {
+      const parsed = JSON.parse(txt);
+      const novosDecks = Array.isArray(parsed) ? parsed : [parsed];
+      novosDecks.forEach(d => {
+        if (!d.slots || !d.size) return;
+        if (!d.id) d.id = Date.now() + Math.floor(Math.random() * 100000);
+        decks.push(d);
+      });
+      salvarDecksNoStorage();
+      atualizarDeckList();
+      alert("Deck(s) importado(s) com sucesso!");
+    } catch (e) {
+      alert("JSON inválido. Verifique se copiou o arquivo corretamente.");
+    }
+  }
+
+  // ===== DETALHES DE CLASSE NA ABA DECKS =====
+  // usa o textão de detalhesClasses + montarTextoClasse
+
+  function montarTextoClasse(nomeClasse) {
+    const c = detalhesClasses[nomeClasse];
+    if (!c) {
+      return "Classe não encontrada.\n\nAdicione detalhes no objeto detalhesClasses no script.";
+    }
+
+    const linhas = [];
+
+    // Atributos
+    linhas.push("Atributos:");
+    linhas.push(
+      `PV: ${c.pv ?? "?"}   RD: ${c.rd ?? "?"}   MOV: ${c.mov ?? "?"}`
+    );
+    linhas.push(
+      `FOR: ${c.for ?? "?"}  DES: ${c.des ?? "?"}  CON: ${c.con ?? "?"}  MEN: ${c.men ?? "?"}`
+    );
+    linhas.push("");
+
+    // Passivas
+    if (c.passivas && c.passivas.length) {
+      linhas.push("Passivas:");
+      c.passivas.forEach(p => linhas.push(`- ${p}`));
+      linhas.push("");
+    }
+
+    // Ativa
+    if (c.ativa) {
+      linhas.push("Ativa:");
+      linhas.push(`- ${c.ativa}`);
+      linhas.push("");
+    }
+
+    // Magias
+    if (c.magias && Object.keys(c.magias).length) {
+      linhas.push("Magias:");
+      for (const [nome, desc] of Object.entries(c.magias)) {
+        linhas.push(`- ${nome}: ${desc}`);
+      }
+      linhas.push("");
+    }
+
+    // Armas exclusivas
+    if (c.armasExclusivas && Object.keys(c.armasExclusivas).length) {
+      linhas.push("Armas exclusivas:");
+      for (const [nome, desc] of Object.entries(c.armasExclusivas)) {
+        linhas.push(`- ${nome}: ${desc}`);
+      }
+      linhas.push("");
+    }
+
+    return linhas.join("\n");
+  }
+
+  function initDetalhesClasseDecks() {
+    const select = document.getElementById("classeDetalheSelect");
+    const textarea = document.getElementById("classeDetalheBox");
+    if (!select || !textarea) return;
+
+    // Preenche o select se estiver só com a opção padrão
+    if (select.options.length <= 1) {
+      classesDisponiveis.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.nome;
+        opt.textContent = c.nome;
+        select.appendChild(opt);
+      });
+    }
+
+    // Valor inicial
+    if (select.value) {
+      textarea.value = montarTextoClasse(select.value);
+    } else {
+      textarea.value = "Selecione uma classe para ver detalhes.";
+    }
+
+    // Atualiza quando mudar
+    select.addEventListener("change", () => {
+      if (select.value) {
+        textarea.value = montarTextoClasse(select.value);
+      } else {
+        textarea.value = "Selecione uma classe para ver detalhes.";
+      }
+    });
+  }
+
+  // ===== PATCH NOTES =====
+  function initPatchNotes() {
+    const versionLabel = document.getElementById("gameVersion");
+    if (versionLabel) {
+      versionLabel.textContent = "Ver " + GAME_VERSION;
+    }
+
+    const sel = document.getElementById("patchVersionSelect");
+    const box = document.getElementById("patchNotasBox");
+    if (!sel || !box) return;
+
+    sel.innerHTML = "";
+    const versoes = Object.keys(patchNotes);
+    versoes.forEach(ver => {
+      const opt = document.createElement("option");
+      opt.value = ver;
+      opt.textContent = "Ver " + ver;
+      sel.appendChild(opt);
+    });
+
+    if (versoes.length > 0) {
+      if (patchNotes[GAME_VERSION]) {
+        sel.value = GAME_VERSION;
+      } else {
+        sel.value = versoes[0];
+      }
+      mostrarPatchNotas();
+    } else {
+      box.textContent = "Nenhuma atualização cadastrada ainda.";
+    }
+
+    sel.onchange = mostrarPatchNotas;
+  }
+
+  function mostrarPatchNotas() {
+    const sel = document.getElementById("patchVersionSelect");
+    const box = document.getElementById("patchNotasBox");
+    if (!sel || !box) return;
+    const ver = sel.value;
+    const notas = patchNotes[ver];
+    if (!notas) {
+      box.textContent = "Nenhuma nota cadastrada para esta versão.";
+      return;
+    }
+    box.innerHTML =
+      "<ul>" + notas.map(n => `<li>${n}</li>`).join("") + "</ul>";
+  }
+
+  // ===== NAVEGAÇÃO ENTRE TELAS DA ABA DECKS =====
+  function mostrarDeckHome() {
+    const home = document.getElementById("deckHome");
+    const ed = document.getElementById("deckEditor");
+    const prev = document.getElementById("deckClassePreview");
+    const imp = document.getElementById("deckImportExport");
+    if (home) home.style.display = "block";
+    if (ed) ed.style.display = "none";
+    if (prev) prev.style.display = "none";
+    if (imp) imp.style.display = "none";
+    currentDeckEditor = null;
+    previewClasseIndex = null;
+  }
+
+  function abrirDeckImportExport() {
+    const home = document.getElementById("deckHome");
+    const imp = document.getElementById("deckImportExport");
+    if (home) home.style.display = "none";
+    if (imp) imp.style.display = "block";
+  }
+
+  function voltarDeckImportExport() {
+    const home = document.getElementById("deckHome");
+    const imp = document.getElementById("deckImportExport");
+    if (imp) imp.style.display = "none";
+    if (home) home.style.display = "block";
+  }
+
+  function criarNovoDeck() {
+    currentDeckEditor = {
+      mode: "create",
+      deckIndex: null,
+      nome: "",
+      size: 3,
+      classes: []
+    };
+    const home = document.getElementById("deckHome");
+    const ed = document.getElementById("deckEditor");
+    const prev = document.getElementById("deckClassePreview");
+    const imp = document.getElementById("deckImportExport");
+    if (home) home.style.display = "none";
+    if (imp) imp.style.display = "none";
+    if (prev) prev.style.display = "none";
+    if (ed) ed.style.display = "block";
+
+    document.getElementById("deckEditorNome").value = "";
+    document.getElementById("deckEditorSize").value = "3";
+    renderDeckEditorSlots();
+  }
+
+  function editarDeck(index) {
+    const deck = decks[index];
+    if (!deck) return;
+    currentDeckEditor = {
+      mode: "edit",
+      deckIndex: index,
+      nome: deck.nome,
+      size: deck.size,
+      classes: deck.slots.map(s => s.classeIndex)
+    };
+    const home = document.getElementById("deckHome");
+    const ed = document.getElementById("deckEditor");
+    const prev = document.getElementById("deckClassePreview");
+    const imp = document.getElementById("deckImportExport");
+    if (home) home.style.display = "none";
+    if (imp) imp.style.display = "none";
+    if (prev) prev.style.display = "none";
+    if (ed) ed.style.display = "block";
+
+    document.getElementById("deckEditorNome").value = deck.nome;
+    document.getElementById("deckEditorSize").value = String(deck.size);
+    renderDeckEditorSlots();
+  }
+
+  function alterarTamanhoDeckEditor() {
+    if (!currentDeckEditor) return;
+    const size =
+      Number(document.getElementById("deckEditorSize").value) || 3;
+    currentDeckEditor.size = size;
+    if (currentDeckEditor.classes.length > size) {
+      currentDeckEditor.classes = currentDeckEditor.classes.slice(0, size);
+    }
+    renderDeckEditorSlots();
+  }
+
+  function renderDeckEditorSlots() {
+    const cont = document.getElementById("deckEditorSlots");
+    if (!cont || !currentDeckEditor) return;
+    const { size, classes } = currentDeckEditor;
+    let html = "";
+    if (!classes.length) {
+      html += "<p>Nenhuma classe adicionada ainda.</p>";
+    }
+    classes.forEach((idx, i) => {
+      const nome =
+        idx >= 0 && idx < classesDisponiveis.length
+          ? classesDisponiveis[idx].nome
+          : "Desconhecida";
+      html += `
+        <div class="deck-list-item">
+          <div class="deck-name">Slot ${i + 1}: ${nome}</div>
+          <div class="deck-buttons">
+            <button type="button" onclick="removerClasseDoDeck(${i})">Excluir</button>
+          </div>
+        </div>
+      `;
+    });
+    if (classes.length < size) {
+      html += `
+        <div class="field full-width">
+          <label>Adicionar classe (slot ${classes.length +
+            1} de ${size}):</label>
+          <select id="deckEditorNewClass" onchange="abrirPreviewClasseDeck()">
+            <option value="">-- selecione --</option>
+            ${classesDisponiveis
+              .map(
+                (c, idx) => `<option value="${idx}">${c.nome}</option>`
+              )
+              .join("")}
+          </select>
+        </div>
+      `;
+    } else {
+      html += `<p>Deck completo (${size} classes). Você pode salvar o deck.</p>`;
+    }
+    cont.innerHTML = html;
+  }
+
+  function removerClasseDoDeck(i) {
+    if (!currentDeckEditor) return;
+    if (!confirm("Remover esta classe do deck?")) return;
+    currentDeckEditor.classes.splice(i, 1);
+    renderDeckEditorSlots();
+  }
+
+  function abrirPreviewClasseDeck() {
+    if (!currentDeckEditor) return;
+    const sel = document.getElementById("deckEditorNewClass");
+    if (!sel) return;
+    const val = sel.value;
+    if (val === "") return;
+    const idx = Number(val);
+    if (
+      Number.isNaN(idx) ||
+      idx < 0 ||
+      idx >= classesDisponiveis.length
+    )
+      return;
+    previewClasseIndex = idx;
+
+    const deckView = document.getElementById("deckEditor");
+    const previewView = document.getElementById("deckClassePreview");
+    const box = document.getElementById("deckClassePreviewBox");
+    if (!box) return;
+
+    const classe = classesDisponiveis[idx];
+    const det = detalhesClasses[classe.nome];
+
+    let detalhesHtml = "";
+    if (det) {
+      detalhesHtml = `
+        <p><strong>Atributos:</strong></p>
+        <p>PV: ${det.pv ?? "?"} • MOV: ${det.mov ?? "?"}</p>
+        <p>FOR: ${det.for ?? "?"} • DES: ${det.des ?? "?"}</p>
+        <p>CON: ${det.con ?? "?"} • MEN: ${det.men ?? "?"}</p>
+        <p><strong>Passiva 1:</strong> ${det.passiva1 ?? "-"}</p>
+        <p><strong>Passiva 2:</strong> ${det.passiva2 ?? "-"}</p>
+        <p><strong>Ativa:</strong> ${det.ativa ?? "-"}</p>
+        <p><strong>Magia 1:</strong> ${det.magia1 ?? "-"}</p>
+        <p><strong>Magia 2:</strong> ${det.magia2 ?? "-"}</p>
+        ${det.prof ? `<p><strong>Proficiências:</strong> ${det.prof}</p>` : ""}
+      `;
+    } else {
+      detalhesHtml =
+        "<p>Sem detalhes cadastrados ainda para esta classe.</p>";
+    }
+
+    box.innerHTML = `
+      <p><strong>${classe.nome}</strong></p>
+      <p>PV base: ${classe.pv} • RD base: ${classe.rd}</p>
+      ${detalhesHtml}
+    `;
+
+    if (deckView) deckView.style.display = "none";
+    if (previewView) previewView.style.display = "block";
+  }
+
+  function voltarDaPreviewClasse() {
+    const deckView = document.getElementById("deckEditor");
+    const previewView = document.getElementById("deckClassePreview");
+    const sel = document.getElementById("deckEditorNewClass");
+    if (sel) sel.value = "";
+    if (previewView) previewView.style.display = "none";
+    if (deckView) deckView.style.display = "block";
+    previewClasseIndex = null;
+  }
+
+  function adicionarClasseDaPreview() {
+    if (!currentDeckEditor) return;
+    if (previewClasseIndex == null) return;
+    const { size, classes } = currentDeckEditor;
+    if (classes.length >= size) {
+      alert("Deck já está completo.");
+      return;
+    }
+    currentDeckEditor.classes.push(previewClasseIndex);
+    previewClasseIndex = null;
+    const deckView = document.getElementById("deckEditor");
+    const previewView = document.getElementById("deckClassePreview");
+    if (previewView) previewView.style.display = "none";
+    if (deckView) deckView.style.display = "block";
+    renderDeckEditorSlots();
+  }
+
+  function salvarDeckEditor() {
+    if (!currentDeckEditor) return;
+    const nome = (document.getElementById("deckEditorNome").value || "").trim();
+    const size = Number(document.getElementById("deckEditorSize").value) || 0;
+    if (!nome) {
+      alert("Dê um nome para o deck.");
+      return;
+    }
+    if (![3, 4, 6, 8].includes(size)) {
+      alert("Quantidade de classes inválida.");
+      return;
+    }
+    if (currentDeckEditor.classes.length !== size) {
+      alert("Complete todas as classes antes de salvar.");
+      return;
+    }
+    const slots = currentDeckEditor.classes.map(idx => {
+      const classe = classesDisponiveis[idx];
+      return {
+        classeIndex: idx,
+        hpMax: classe.pv,
+        hpTemp: 0,
+        hpAtual: classe.pv,
+        rd: classe.rd,
+        rdEspecial: false
+      };
+    });
+    const newDeck = {
+      id:
+        currentDeckEditor.mode === "edit"
+          ? decks[currentDeckEditor.deckIndex].id
+          : Date.now(),
+      nome,
+      size,
+      slots
+    };
+    if (currentDeckEditor.mode === "edit") {
+      decks[currentDeckEditor.deckIndex] = newDeck;
+    } else {
+      decks.push(newDeck);
+    }
+    salvarDecksNoStorage();
+    currentDeckEditor = null;
+    const ed = document.getElementById("deckEditor");
+    const prev = document.getElementById("deckClassePreview");
+    const home = document.getElementById("deckHome");
+    if (ed) ed.style.display = "none";
+    if (prev) prev.style.display = "none";
+    if (home) home.style.display = "block";
+    atualizarDeckList();
+    alert("Deck salvo!");
+  }
+
+  function cancelarEdicaoDeck() {
+    if (!confirm("Descartar alterações do deck?")) return;
+    currentDeckEditor = null;
+    const ed = document.getElementById("deckEditor");
+    const prev = document.getElementById("deckClassePreview");
+    const home = document.getElementById("deckHome");
+    const imp = document.getElementById("deckImportExport");
+    if (ed) ed.style.display = "none";
+    if (prev) prev.style.display = "none";
+    if (imp) imp.style.display = "none";
+    if (home) home.style.display = "block";
+  }
+
+  // ===== INIT GERAL =====
+  function init() {
+    // inicializa inputs dos slots de classe
+    configurarInputsClasse();
+
+    // inicializa o seletor de detalhes da aba Decks
+    initDetalhesClasseDecks();
+
+    // listeners do matchSize
+    const matchEl = document.getElementById("matchSize");
+    if (matchEl) {
+      matchEl.addEventListener("change", () => {
+        atualizarQuantidade();
+        setupSummonUIForAllSlots();
+      });
+
+      matchEl.addEventListener("input", () => {
+        atualizarQuantidade();
+        setupSummonUIForAllSlots();
+      });
+    }
+
+    // metagame select
+    const metaSel = document.getElementById("metagameSelect");
+    if (metaSel) {
+      metaSel.addEventListener("change", onMetagameChange);
+    }
+
+    // configs iniciais
+    atualizarQuantidade();
+    configurarZeros();
+
+    // decks
+    carregarDecksDoStorage();
+    atualizarDeckList();
+
+    // view inicial
+    mostrarDeckHome();
+    mudarView("detalhada");
+
+    // summons
+    setupSummonUIForAllSlots();
+
+    // áreas alvo (se existir)
+    if (typeof rebuildAreaTargetsUI === "function") {
+      rebuildAreaTargetsUI();
+    }
+
+    // patch notes (se existir)
+    if (typeof initPatchNotes === "function") {
+      initPatchNotes();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+</script>
+
+</body>
+</html>
